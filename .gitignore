@@ -1,0 +1,19 @@
+# secrets
+.env
+*.key
+*.pem
+
+# huge raw WVS downloads (size + license) — derived CSVs are kept
+*.dta
+*.sav
+*.zip
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# vercel / node
+.vercel
+node_modules/

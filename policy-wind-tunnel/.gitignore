@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.dta
+*.sav
+data/wvs_*.parquet
+.env

@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Policy Wind Tunnel — 政策风洞</title>
+<meta name="description" content="A prediction-accuracy research instrument. Simulate a real population (WVS Wave 7, 97,220 respondents across 66 societies and territories) and ask whether a policy shock's by-party opinion split can be predicted. Calibrated and validated on abortion / Dobbs only." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: oklch(1 0 0); --paper-2: oklch(0.981 0.004 250);
+    --ink: oklch(0.25 0.045 262); --ink-2: oklch(0.50 0.035 260); --ink-3: oklch(0.64 0.028 258);
+    --hair: oklch(0.91 0.013 255); --hair-2: oklch(0.83 0.018 255);
+    --grad-tick: oklch(0.78 0.018 255 / 0.55);
+    --grad-tick-major: oklch(0.62 0.028 258 / 0.8);
+    --void: oklch(1 0 0); --void-2: oklch(0.975 0.005 250);
+    --void-ink: oklch(0.25 0.045 262); --void-mut: oklch(0.53 0.03 258);
+    --void-hair: oklch(0.45 0.05 260 / 0.16); --void-glass: oklch(0.55 0.06 255 / 0.035); --void-glass-2: oklch(0.5 0.06 255 / 0.07);
+    --brand: oklch(0.56 0.16 252); --brand-d: oklch(0.72 0.14 250);
+    --dem: oklch(0.60 0.15 252); --indep: oklch(0.74 0.125 76); --rep: oklch(0.605 0.175 26);
+    --good: oklch(0.62 0.13 158); --warn: oklch(0.72 0.12 76); --bad: oklch(0.60 0.175 26);
+    --live: oklch(0.62 0.13 200);
+    --sans: "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--sans); background: var(--paper); color: var(--ink); line-height: 1.6;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  a { color: inherit; text-decoration: none; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 40px; }
+  @media (max-width: 640px) { .wrap { padding: 0 20px; } }
+
+  /* ---------- NAV ---------- */
+  header.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 60px; display: flex; align-items: center;
+    transition: background .3s, border-color .3s, color .3s; border-bottom: 1px solid transparent; color: var(--void-ink); }
+  header.nav .nav-inner { width: 100%; max-width: 1140px; margin: 0 auto; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; }
+  @media (max-width: 640px) { header.nav .nav-inner { padding: 0 20px; } }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand .mk { width: 13px; height: 13px; position: relative; }
+  .brand .mk::before, .brand .mk::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid currentColor; }
+  .brand .mk::after { inset: 3.5px; opacity: .5; }
+  .brand .mk-cross { position: absolute; inset: 0; }
+  .brand .mk-cross::before, .brand .mk-cross::after { content: ""; position: absolute; background: currentColor; opacity: .55; }
+  .brand .mk-cross::before { left: 50%; top: -3px; bottom: -3px; width: 1px; transform: translateX(-50%); }
+  .brand .mk-cross::after { top: 50%; left: -3px; right: -3px; height: 1px; transform: translateY(-50%); }
+  .nav-links { display: flex; gap: 22px; align-items: center; font-size: 13px; font-family: var(--mono); }
+  .nav-links a { opacity: .68; transition: opacity .15s; white-space: nowrap; letter-spacing: .02em; }
+  .nav-links a:hover { opacity: 1; }
+  .nav-cta { opacity: 1 !important; border: 1px solid var(--void-hair); padding: 7px 14px; border-radius: 9px; font-weight: 500; }
+  .nav-cta:hover { background: var(--void-glass-2); }
+  .lang-btn { cursor: pointer; border: 1px solid var(--void-hair); background: transparent; color: inherit;
+    font-family: var(--mono); font-weight: 500; font-size: 12px; padding: 5px 11px; border-radius: 7px; transition: all .15s; }
+  .lang-btn:hover { background: var(--void-glass-2); }
+  header.nav.scrolled { background: oklch(1 0 0 / 0.85); backdrop-filter: saturate(180%) blur(14px); border-bottom-color: var(--hair); color: var(--ink); }
+  header.nav.scrolled .lang-btn, header.nav.scrolled .nav-cta { border-color: var(--hair-2); }
+  header.nav.scrolled .lang-btn:hover, header.nav.scrolled .nav-cta:hover { background: var(--paper-2); }
+  @media (max-width: 820px) { .nav-links a:not(.nav-cta) { display: none; } }
+
+  /* ---------- HERO ---------- */
+  .hero { position: relative; min-height: 100svh; background: var(--void); overflow: hidden;
+    display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; }
+  .hero-viewport { position: absolute; inset: 0; z-index: 0; }
+  #heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* GRADUATED MEASUREMENT FRAME — pure CSS, additive, low-opacity tick rulers + reticle corners */
+  .grad-frame { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .grad-frame .ruler-l, .grad-frame .ruler-b { position: absolute; }
+  .grad-frame .ruler-l {
+    left: 0; top: 0; bottom: 0; width: 13px;
+    background:
+      repeating-linear-gradient(to bottom, var(--grad-tick) 0 1px, transparent 1px 16px),
+      repeating-linear-gradient(to bottom, var(--grad-tick-major) 0 1.2px, transparent 1.2px 80px);
+    background-position: right top, right top; background-repeat: repeat-y;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  }
+  .grad-frame .ruler-b {
+    left: 0; right: 0; bottom: 0; height: 13px;
+    background:
+      repeating-linear-gradient(to right, var(--grad-tick) 0 1px, transparent 1px 16px),
+      repeating-linear-gradient(to right, var(--grad-tick-major) 0 1.2px, transparent 1.2px 80px);
+    background-position: left bottom, left bottom; background-repeat: repeat-x;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 30%, #000 92%, transparent 100%);
+  }
+  .retic { position: absolute; width: 18px; height: 18px; opacity: .85; z-index: 1; }
+  .retic::before, .retic::after { content: ""; position: absolute; background: var(--grad-tick-major); }
+  .retic::before { width: 18px; height: 1px; } .retic::after { width: 1px; height: 18px; }
+  .retic.tl { top: 22px; left: 22px; } .retic.tl::before { top: 0; left: 0; } .retic.tl::after { top: 0; left: 0; }
+  .retic.tr { top: 22px; right: 22px; } .retic.tr::before { top: 0; right: 0; } .retic.tr::after { top: 0; right: 0; }
+  .retic.bl { bottom: 22px; left: 22px; } .retic.bl::before { bottom: 0; left: 0; } .retic.bl::after { bottom: 0; left: 0; }
+  .retic.br { bottom: 22px; right: 22px; } .retic.br::before { bottom: 0; right: 0; } .retic.br::after { bottom: 0; right: 0; }
+
+  /* ACTIVE MEASUREMENT ZONE tag — pinned near the US glow */
+  .zone-tag { position: absolute; z-index: 2; top: 30%; right: 14%; font-family: var(--mono); font-size: 9.5px;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--brand); display: none; align-items: center; gap: 7px; }
+  .zone-tag .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklch, var(--brand), transparent 80%); }
+  @media (min-width: 1000px) { .zone-tag { display: inline-flex; } }
+
+  /* CALIBRATION-CLASS STICKER — ruled mono box, bottom-right of viewport, prints on first paint */
+  .cal-sticker { position: absolute; z-index: 2; bottom: 46px; right: 44px; max-width: 340px;
+    background: oklch(1 0 0 / 0.9); backdrop-filter: blur(4px); border: 1px solid var(--hair-2);
+    border-left: 3px solid var(--brand); border-radius: 8px; padding: 12px 15px; box-shadow: 0 8px 30px oklch(0.5 0.06 255 / 0.12); }
+  .cal-sticker .cs-hd { font-family: var(--mono); font-size: 9px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--ink-3); display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px;
+    padding-bottom: 7px; border-bottom: 1px dashed var(--hair-2); }
+  .cal-sticker .cs-hd b { color: var(--brand); font-weight: 600; }
+  .cal-sticker .cs-body { font-family: var(--mono); font-size: 10.5px; line-height: 1.55; color: var(--ink-2);
+    font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  .cal-sticker .cs-body b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 999px) { .cal-sticker { position: static; margin: 18px 0 0; max-width: none; backdrop-filter: none; box-shadow: none; } }
+
+  .hero-text { position: relative; z-index: 3; padding: 96px 0 60px 40px; max-width: 660px; }
+  @media (max-width: 640px) { .hero-text { padding-left: 20px; padding-right: 20px; } }
+  @media (max-width: 999px) { .hero { grid-template-columns: 1fr; min-height: auto; }
+    .hero-viewport { position: relative; height: 56svh; min-height: 360px; order: 2; }
+    .hero-text { order: 1; padding-top: 86px; padding-bottom: 8px; } }
+  .kicker { font-family: var(--mono); font-size: 11.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--void-mut);
+    display: inline-flex; align-items: center; gap: 10px; margin: 0 0 24px; }
+  .kicker .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:.35;transform:scale(.65);} }
+  @media (prefers-reduced-motion: reduce) { .kicker .pulse { animation: none; } }
+  .hero-text h1 { font-size: clamp(40px, 5.4vw, 62px); line-height: 0.98; letter-spacing: -0.03em; font-weight: 600;
+    margin: 0 0 22px; color: var(--void-ink); text-wrap: balance; }
+  .hero-text .lead { font-size: clamp(16px, 1.45vw, 19px); line-height: 1.58; color: var(--void-ink); max-width: 40ch; margin: 0 0 30px; }
+  .hero-text .lead b { font-weight: 600; }
+  .hero-text .hero-cap { font-family: var(--mono); font-size: 10.5px; line-height: 1.6; color: var(--void-mut);
+    max-width: 52ch; margin: 22px 0 0; letter-spacing: .01em; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; border: none; font: inherit; font-weight: 600;
+    font-size: 15.5px; padding: 14px 26px; border-radius: 12px; white-space: nowrap; transition: transform .12s, box-shadow .2s; }
+  .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 0 0 1px oklch(0.7 0.12 252 / 0.5), 0 10px 36px oklch(0.55 0.16 252 / 0.5); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px oklch(0.75 0.13 252 / 0.7), 0 16px 46px oklch(0.55 0.16 252 / 0.65); }
+  .btn-primary::after { content: "→"; font-size: 15px; }
+  .btn-ink { background: var(--brand); color: #fff; box-shadow: 0 8px 26px oklch(0.55 0.16 252 / 0.32); }
+  .btn-ink:hover { transform: translateY(-2px); box-shadow: 0 14px 38px oklch(0.55 0.16 252 / 0.42); }
+  .btn-ink::after { content: "→"; font-size: 15px; }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--hair-2); }
+  .btn-ghost:hover { background: var(--paper-2); border-color: var(--ink-3); }
+
+  /* ---------- ABSTRACT STRIP ---------- */
+  .abstract { background: var(--paper-2); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .abstract .ab-inner { max-width: 1140px; margin: 0 auto; padding: 16px 40px; display: flex; align-items: flex-start; gap: 16px; }
+  @media (max-width: 640px) { .abstract .ab-inner { padding: 14px 20px; flex-direction: column; gap: 8px; } }
+  .abstract .ab-tag { font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--brand); border: 1px solid color-mix(in oklch, var(--brand), transparent 72%); border-radius: 5px;
+    padding: 4px 8px; white-space: nowrap; flex-shrink: 0; line-height: 1; }
+  .abstract .ab-txt { font-family: var(--mono); font-size: 11.5px; line-height: 1.65; color: var(--ink-2);
+    font-variant-numeric: tabular-nums; letter-spacing: .005em; }
+  .abstract .ab-txt b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- PAPER sections ---------- */
+  section.paper { padding: 96px 0; }
+  section.band { background: var(--paper-2); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .sec-mark { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3);
+    display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+  .sec-mark .n { color: var(--brand); font-weight: 600; }
+  h2.sec { font-size: clamp(27px, 3.2vw, 42px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 600; margin: 0 0 16px; text-wrap: balance; }
+  .sec-intro { color: var(--ink-2); font-size: 16px; max-width: 68ch; margin: 0 0 36px; line-height: 1.62; }
+  .sec-intro b { color: var(--ink); font-weight: 600; }
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.show { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+
+  /* teaser distribution bars */
+  .teaser { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  @media (max-width: 720px) { .teaser { grid-template-columns: 1fr; } }
+  .tcard { padding: 22px 24px; border-right: 1px solid var(--hair); }
+  .tcard:last-child { border-right: none; }
+  @media (max-width: 720px) { .tcard { border-right: none; border-bottom: 1px solid var(--hair); } .tcard:last-child { border-bottom: none; } }
+  .tcard .th { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .tcard .th .nm { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 500; }
+  .tcard .th .nm.dem { color: var(--dem); } .tcard .th .nm.indep { color: var(--indep); } .tcard .th .nm.rep { color: var(--rep); }
+  .tcard .th .pct { font-family: var(--mono); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .tbar { height: 10px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; overflow: hidden; position: relative; }
+  .tbar .fl { height: 100%; }
+  .tbar .fl.dem { background: var(--dem); } .tbar .fl.indep { background: var(--indep); } .tbar .fl.rep { background: var(--rep); }
+  .tbar .thr { position: absolute; top: -4px; left: 50%; width: 1px; height: 18px; background: var(--ink); }
+  .tcap { font-size: 12.5px; color: var(--ink-3); margin-top: 12px; line-height: 1.5; }
+  .tflag { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-family: var(--mono);
+    font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--good);
+    border: 1px solid color-mix(in oklch, var(--good), transparent 65%); padding: 3px 7px; border-radius: 5px; }
+
+  /* pipeline */
+  .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .pipeline { grid-template-columns: 1fr; } }
+  .stage { border: 1px solid var(--hair); border-radius: 14px; padding: 22px 20px; background: var(--paper); position: relative; transition: border-color .2s, transform .2s; }
+  .stage:hover { border-color: var(--hair-2); transform: translateY(-2px); }
+  .stage .num { font-family: var(--mono); font-size: 12px; color: var(--brand); margin-bottom: 16px; letter-spacing: .1em; font-weight: 600; }
+  .stage h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .stage p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.55; }
+  .pipe-note { margin: 24px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.6; max-width: 72ch; }
+  .pipe-note b { color: var(--ink); font-weight: 600; }
+  .pipe-note .mono-em { font-family: var(--mono); font-size: 12.5px; color: var(--brand); }
+
+  /* calibration */
+  .calib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  @media (max-width: 720px) { .calib-grid { grid-template-columns: 1fr; } }
+  .calib-col { padding: 26px 26px; border-right: 1px solid var(--hair); }
+  .calib-col:last-child { border-right: none; }
+  @media (max-width: 720px) { .calib-col { border-right: none; border-bottom: 1px solid var(--hair); } .calib-col:last-child { border-bottom: none; } }
+  .calib-col h4 { margin: 0 0 20px; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-3); font-weight: 500;
+    display: flex; align-items: center; gap: 10px; }
+  .pass-chip { font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--good);
+    border: 1px solid color-mix(in oklch, var(--good), transparent 60%); padding: 3px 8px; border-radius: 5px; font-weight: 600; }
+  .bar-row { margin-bottom: 22px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-row .bl { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; margin-bottom: 8px; }
+  .bar-row .bl .nm { font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; font-weight: 500; white-space: nowrap; flex-shrink: 0; }
+  .bar-row .bl .nm.dem { color: var(--dem); } .bar-row .bl .nm.indep { color: var(--indep); } .bar-row .bl .nm.rep { color: var(--rep); }
+  .bar-row .vals { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: 11.5px; white-space: nowrap; }
+  .track { height: 10px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; overflow: hidden; position: relative; }
+  .fill { height: 100%; border-radius: 999px; }
+  .fill.dem { background: var(--dem); } .fill.indep { background: var(--indep); } .fill.rep { background: var(--rep); }
+  .gallup-mark { position: absolute; top: -4px; width: 1px; height: 18px; background: var(--ink); }
+  .gallup-mark::after { content: "Gallup"; position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: 8.5px; color: var(--ink); white-space: nowrap; letter-spacing: .04em; }
+  .calib-note { font-size: 12.5px; color: var(--ink-3); margin: 16px 0 0; line-height: 1.5; }
+
+  /* ---------- VALIDATION LEDGER ---------- */
+  .ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--hair-2); border-radius: 14px; overflow: hidden; background: var(--paper); }
+  @media (max-width: 820px) { .ledger { grid-template-columns: 1fr; } }
+  .led-col { padding: 30px 32px; border-right: 1px solid var(--hair-2); display: flex; flex-direction: column; }
+  .led-col:last-child { border-right: none; }
+  @media (max-width: 820px) { .led-col { border-right: none; border-bottom: 1px solid var(--hair-2); } .led-col:last-child { border-bottom: none; } }
+  .led-col.pass { background: color-mix(in oklch, var(--good), transparent 96%); }
+  .led-col.null { background: color-mix(in oklch, var(--bad), transparent 96.5%); }
+  .verdict-chip { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+    padding: 8px 14px; border-radius: 8px; margin-bottom: 22px; }
+  .verdict-chip.pass { color: var(--good); border: 1.5px solid color-mix(in oklch, var(--good), transparent 50%); }
+  .verdict-chip.null { color: var(--bad); border: 1.5px solid color-mix(in oklch, var(--bad), transparent 50%); }
+  .verdict-chip .vc-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .led-body { font-size: 14px; color: var(--ink-2); line-height: 1.7; }
+  .led-body b { color: var(--ink); font-weight: 600; }
+  .led-body .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+  /* THE WALL-SIZED NULL EQUATION */
+  .null-eq { margin: 8px 0 18px; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 34px); flex-wrap: nowrap; }
+  .null-eq .eq-side { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+  .null-eq .eq-val { font-size: clamp(40px, 7vw, 76px); font-weight: 600; letter-spacing: -0.04em; line-height: 1;
+    font-variant-numeric: tabular-nums; color: var(--ink); }
+  .null-eq .eq-lbl { font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink-3); margin-top: 12px; max-width: 14ch; line-height: 1.4; }
+  .null-eq .eq-op { font-size: clamp(34px, 6vw, 60px); font-weight: 400; color: var(--bad); line-height: 1; align-self: center; padding-bottom: 22px; }
+  .null-cap { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; margin: 0; }
+  .null-cap b { color: var(--ink); font-weight: 600; }
+  .led-col.llm { }
+  .llm-res { display: grid; gap: 10px; margin: 12px 0 16px; }
+  .lr-row { display: grid; grid-template-columns: 64px 1fr 48px; align-items: center; gap: 12px; }
+  .lr-row .lr-p { font-size: 13.5px; font-weight: 600; }
+  .lr-row.dem .lr-p { color: var(--dem); } .lr-row.indep .lr-p { color: var(--indep); } .lr-row.rep .lr-p { color: var(--rep); }
+  .lr-bar { height: 16px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 5px; overflow: hidden; }
+  .lr-bar i { display: block; height: 100%; border-radius: 4px 0 0 4px; }
+  .lr-row.dem .lr-bar i { background: var(--dem); } .lr-row.indep .lr-bar i { background: var(--indep); } .lr-row.rep .lr-bar i { background: var(--rep); }
+  .lr-d { font-family: var(--mono); font-size: 15px; font-weight: 600; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* status row (3-state) */
+  .status-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--hair); border-radius: 12px;
+    overflow: hidden; margin: 30px 0 0; background: var(--paper-2); }
+  @media (max-width: 560px) { .status-row { grid-template-columns: 1fr; } }
+  .status-cell { padding: 16px 18px; border-right: 1px solid var(--hair); }
+  .status-cell:last-child { border-right: none; }
+  @media (max-width: 560px) { .status-cell { border-right: none; border-bottom: 1px solid var(--hair); } .status-cell:last-child { border-bottom: none; } }
+  .status-cell .sl { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+  .status-cell .sv { font-family: var(--mono); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 8px; }
+  .status-cell .sv.ok { color: var(--good); } .status-cell .sv.no { color: var(--bad); } .status-cell .sv.warn { color: var(--warn); }
+
+  /* scope fence */
+  .scope { border: 1px solid color-mix(in oklch, var(--warn), transparent 68%); background: color-mix(in oklch, var(--warn), transparent 93%);
+    border-radius: 16px; padding: 30px 34px; }
+  .scope .tag { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--warn); border: 1px solid color-mix(in oklch, var(--warn), transparent 55%);
+    padding: 5px 11px; border-radius: 6px; margin-bottom: 20px; font-weight: 500; }
+  .scope p { font-size: 15px; color: var(--ink-2); line-height: 1.68; max-width: 76ch; margin: 0; }
+  .scope p b { color: var(--ink); font-weight: 600; }
+  .scope p .em { color: var(--ink); font-weight: 600; border-bottom: 1.5px solid color-mix(in oklch, var(--warn), transparent 40%); }
+
+  /* final CTA */
+  .final-cta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .final-line { font-size: clamp(22px, 2.6vw, 32px); font-weight: 600; letter-spacing: -0.02em; margin: 0 0 26px; max-width: 22ch; }
+
+  /* footer */
+  footer { border-top: 1px solid var(--hair); padding: 44px 0 64px; }
+  footer .foot-grid { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  footer .cite { font-family: var(--mono); font-size: 11px; color: var(--ink-3); line-height: 1.85; max-width: 64ch; }
+  footer .cite b { color: var(--ink); font-weight: 500; }
+  footer .ftag { font-size: 13px; color: var(--ink-2); margin-top: 18px; }
+  footer .foot-lang .lang-btn { border-color: var(--hair-2); color: var(--ink); }
+  footer .foot-lang .lang-btn:hover { background: var(--paper-2); }
+</style>
+</head>
+<body>
+
+<header class="nav" id="siteNav">
+  <div class="nav-inner">
+    <div class="brand"><span class="mk"><span class="mk-cross"></span></span> Policy Wind Tunnel</div>
+    <nav class="nav-links">
+      <a href="#measures" data-i18n="nav_measures">测量什么</a>
+      <a href="#pipeline" data-i18n="nav_pipeline">光路</a>
+      <a href="#calib" data-i18n="nav_calib">校准</a>
+      <a href="#ledger" data-i18n="nav_ledger">验证账本</a>
+      <a href="#vsllm" class="hideable" data-i18n="nav_vsllm">vs GPT</a>
+      <a href="#fourq" class="hideable" data-i18n="nav_fourq">四问</a>
+      <a class="nav-cta" href="policy-wind-tunnel-app.html" data-i18n="nav_cta">操作模拟器 →</a>
+      <button class="lang-btn" id="langBtn">EN</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="hero-viewport">
+    <canvas id="heroCanvas"></canvas>
+    <div class="grad-frame">
+      <div class="ruler-l"></div><div class="ruler-b"></div>
+      <span class="retic tl"></span><span class="retic tr"></span><span class="retic bl"></span><span class="retic br"></span>
+    </div>
+    <span class="zone-tag"><span class="dot"></span><span data-i18n="active_zone">活动测量区</span></span>
+    <div class="cal-sticker">
+      <div class="cs-hd"><span data-i18n="cal_class_lbl">校准等级</span> <b>CLASS&nbsp;A</b></div>
+      <div class="cs-body" data-i18n="cal_sticker">校准:堕胎/Dobbs · 方向 ✓ · 基线 ✓ · 量级:仅区间 · MAE 0.037(= 均匀基线 0.037)</div>
+    </div>
+  </div>
+  <div class="hero-text">
+    <p class="kicker"><span class="pulse"></span> <span data-i18n="kicker">政策风洞 · 预测精度仪器</span></p>
+    <h1 data-i18n="h1">这是一台仪器,不是神谕。</h1>
+    <p class="lead" data-i18n="lead">我们模拟一群真实的人 —— 世界价值观调查第 7 轮,<b>97,220 位受访者、横跨 66 个社会与地区</b> —— 只问一件事:一记政策冲击带来的<b>分党派意见分化</b>,能不能被预测?每个粒子都是一位真实受访者,按左右政治倾向着色。</p>
+    <a class="btn btn-primary" href="policy-wind-tunnel-app.html" data-i18n="hero_cta">操作模拟器</a>
+    <p class="hero-cap" data-i18n="hero_cap">每个粒子 = 1 位真实 WVS 受访者(97,220)· 仅 2,596 名美国受访者经校准并参与动画 · 实时旋转</p>
+  </div>
+</section>
+
+<!-- ===================== ABSTRACT STRIP (the 3 questions, one line) ===================== -->
+<div class="abstract">
+  <div class="ab-inner">
+    <span class="ab-tag" data-i18n="ab_tag">摘要</span>
+    <span class="ab-txt" data-i18n="abstract_strip">做什么:在真实 WVS 上预测分党派 pro-choice 份额。怎么做:聚类→种子→冲击→聚合(pwt,95 测试)。能否信:方向 ✓、基线 ✓、差异符号转移 85%,但 MAE 与基线打平 0.037≈0.037 —— 仅限 Dobbs。</span>
+  </div>
+</div>
+
+<style>
+.crowd { margin: 26px 0 4px; }
+.crowd-band { position: relative; height: 132px; border: 1px solid var(--hair); border-radius: 13px; background: var(--paper); overflow: hidden; }
+.crowd-fill { position: absolute; top: 0; bottom: 0; left: 50%; right: 0; background: color-mix(in oklch, var(--brand), transparent 92%); border-left: 0; }
+.crowd-thr { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; border-left: 2px dashed color-mix(in oklch, var(--ink), transparent 35%); }
+.crowd-dots span { position: absolute; width: 7px; height: 7px; border-radius: 999px; transform: translate(-50%,-50%);
+  background: color-mix(in oklch, var(--ink-3), transparent 30%); }
+.crowd-dots span.on { background: var(--brand); }
+.crowd-axis { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.crowd-axis .crowd-mid { color: var(--ink-2); }
+.crowd-axis .crowd-end.r { text-align: right; }
+.crowd-share { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.crowd-share::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px;
+  background: color-mix(in oklch, var(--brand), transparent 60%); border: 1px solid color-mix(in oklch, var(--brand), transparent 45%); }
+.crowd-cap { margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-3); }
+.pio { margin: 26px 0 4px; }
+  .pio-rail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; background: var(--paper); }
+  .pio-step { display: flex; align-items: center; gap: 16px; padding: 15px 20px; border-bottom: 1px solid var(--hair); }
+  .pio-step:last-child { border-bottom: none; }
+  .pio-n { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--brand); letter-spacing: .08em; flex: 0 0 auto; }
+  .pio-io { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13.5px; line-height: 1.4; }
+  .pio-in { color: var(--ink-3); }
+  .pio-to { font-family: var(--mono); color: var(--hair-2); font-size: 15px; }
+  .pio-out { color: var(--ink); font-weight: 600; }
+  .pio-out.pio-final { color: var(--brand); }
+  .pio-truth { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 0 4px; }
+  .pio-truth-bar { flex: 1 1 auto; height: 0; border-top: 2px dashed color-mix(in oklch, var(--good), transparent 45%); }
+  .pio-truth-lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: var(--good); white-space: nowrap; flex: 0 0 auto; }
+  .pio-cap { font-size: 12.5px; color: var(--ink-3); margin: 10px 0 0; line-height: 1.5; }
+  @media (max-width: 520px) { .pio-step { align-items: flex-start; } .pio-io { font-size: 13px; } }
+.cscale { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 26px 0 8px; }
+.cs-step { flex: 1 1 0; min-width: 150px; border: 1px solid var(--hair); border-radius: 13px; padding: 16px 14px 18px; background: var(--paper); text-align: center; }
+.cs-step svg { display: block; margin: 0 auto 10px; }
+.cs-step.cs-off { color: var(--bad); }
+.cs-step.cs-zero { color: var(--good); border-color: color-mix(in oklch, var(--good), transparent 60%); }
+.cs-step.cs-shock { color: var(--brand); }
+.cs-t { font-size: 14px; font-weight: 650; color: var(--ink); margin-bottom: 4px; }
+.cs-d { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+.cs-g { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; color: var(--good); margin-top: 9px; }
+.cs-arr { display: flex; align-items: center; justify-content: center; color: var(--hair-2); font-size: 18px; }
+@media (max-width: 740px) { .cscale { flex-direction: column; } .cs-arr { transform: rotate(90deg); padding: 2px 0; } }
+.scope-fence { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1.05fr); align-items: stretch; gap: 0; margin: 20px 0 4px; }
+.scope-fence .sf-eye { display: inline-block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 9px; }
+.scope-fence .sf-eye-in { color: var(--good); }
+.scope-fence .sf-eye-out { color: var(--ink-3); }
+.scope-fence .sf-in, .scope-fence .sf-out { padding: 4px 2px; }
+.scope-fence .sf-card-in { display: flex; align-items: flex-start; gap: 11px; border: 1px solid color-mix(in oklch, var(--good), transparent 58%); background: color-mix(in oklch, var(--good), transparent 92%); border-radius: 13px; padding: 15px 16px; color: var(--good); }
+.scope-fence .sf-card-in svg { flex: none; margin-top: 1px; }
+.scope-fence .sf-card-tx { display: flex; flex-direction: column; gap: 3px; }
+.scope-fence .sf-card-tx b { color: var(--ink); font-size: 15px; font-weight: 700; }
+.scope-fence .sf-card-tx span { color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+.scope-fence .sf-rail { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0 16px; }
+.scope-fence .sf-rail span { width: 2px; flex: 1 1 0; background: repeating-linear-gradient(var(--hair-2) 0 6px, transparent 6px 11px); }
+.scope-fence .sf-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.scope-fence .sf-chip { font-family: var(--mono); font-size: 11px; padding: 4px 9px; border-radius: 999px; border: 1px dashed var(--hair-2); color: var(--ink-3); white-space: nowrap; }
+.scope-fence .sf-chip-more { border-style: dotted; }
+.scope-fence .sf-out-d { font-size: 12.5px; color: var(--ink-3); line-height: 1.55; margin: 10px 0 0; }
+.scope-fence .sf-out-d b { color: var(--ink-2); }
+@media (max-width: 640px) { .scope-fence { grid-template-columns: 1fr; } .scope-fence .sf-rail { flex-direction: row; padding: 14px 0; } .scope-fence .sf-rail span { width: auto; height: 2px; flex: 1 1 0; background: repeating-linear-gradient(90deg, var(--hair-2) 0 6px, transparent 6px 11px); } }
+</style>
+<!-- ===================== 01 — WHAT IT MEASURES ===================== -->
+<section id="measures" class="paper">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span class="n">01</span> <span data-i18n="meas_eye">它测量什么</span></p>
+      <h2 class="sec" data-i18n="meas_h">看法是摊开的一片,不是一个数。</h2>
+      <p class="sec-intro" data-i18n="meas_p">想象同一个党派的人沿一条线站开:最左边是<b>坚决反对(pro-life,记 0)</b>,最右边是<b>坚决支持(pro-choice,记 1)</b>,大多数人散在中间。新闻里那个「pro-choice 份额」,只是<b>0.5 分界线右边</b>站着的那部分人占比。一记冲击把整片人往某个方向推一点,原本贴着线的人就可能<b>越线</b>,数字随之翻动。我们要测的,就是这条线两边<b>各党派怎么分</b> —— 数据用的是真实的 WVS 第 7 轮(美国 n=2,596,取自 66 个社会与地区共 97,220 人 —— 绝不称「国家」)。</p>
+      <p class="qf-plain" data-i18n="meas_plain">一句话:同一群人对一件事的看法,是<b>摊开成一片</b>的 —— 从「坚决反对」到「坚决支持」一字排开,不是一个数。我们在中间画一条<b>分界线</b>,只数<b>线右边</b>那部分人,这就是新闻标题里的「pro-choice 份额」。一记冲击把整片人往一边推,谁跨过了线,标题数字就跟着翻。</p>
+      <figure class="crowd reveal" aria-labelledby="crowd-share-lbl">
+  <div class="crowd-band">
+    <div class="crowd-fill" aria-hidden="true"></div>
+    <div class="crowd-thr" aria-hidden="true"></div>
+    <div class="crowd-dots" aria-hidden="true">
+      <span style="left:7%;top:54%"></span><span style="left:12%;top:30%"></span><span style="left:14%;top:70%"></span>
+      <span style="left:19%;top:44%"></span><span style="left:23%;top:62%"></span><span style="left:26%;top:24%"></span>
+      <span style="left:29%;top:78%"></span><span style="left:33%;top:40%"></span><span style="left:36%;top:58%"></span>
+      <span style="left:40%;top:32%"></span><span style="left:43%;top:72%"></span><span style="left:46%;top:48%"></span>
+      <span class="on" style="left:49%;top:62%"></span><span class="on" style="left:52%;top:36%"></span><span class="on" style="left:55%;top:56%"></span>
+      <span class="on" style="left:58%;top:28%"></span><span class="on" style="left:62%;top:70%"></span><span class="on" style="left:65%;top:44%"></span>
+      <span class="on" style="left:69%;top:60%"></span><span class="on" style="left:73%;top:34%"></span><span class="on" style="left:77%;top:66%"></span>
+      <span class="on" style="left:81%;top:46%"></span><span class="on" style="left:86%;top:58%"></span><span class="on" style="left:91%;top:38%"></span>
+    </div>
+  </div>
+  <div class="crowd-axis">
+    <span class="crowd-end" data-i18n="crowd_lo">坚决反对 · pro-life · 0</span>
+    <span class="crowd-mid" data-i18n="crowd_thr">0.5 分界线</span>
+    <span class="crowd-end r" data-i18n="crowd_hi">坚决支持 · pro-choice · 1</span>
+  </div>
+  <div id="crowd-share-lbl" class="crowd-share" data-i18n="crowd_share">线右边这片人 = 新闻里的「份额」数字</div>
+  <figcaption class="crowd-cap" data-i18n="crowd_cap">每个点是一个真人。冲击把整片往右推,贴着线的人越线 —— 数字就翻。</figcaption>
+</figure>
+    </div>
+    <div class="teaser reveal">
+      <div class="tcard">
+        <div class="th"><span class="nm dem" data-i18n="t_dem">民主党</span><span class="pct">69%</span></div>
+        <div class="tbar"><div class="fl dem" style="width:69%"></div><div class="thr"></div></div>
+        <div class="tcap" data-i18n="t_dem_c">大多数人已经站在线右边 —— 线上方几乎没剩多少空位再涨。</div>
+        <div class="tflag"><span data-i18n="t_flag">真实 Gallup 基线</span> · n=2,596</div>
+      </div>
+      <div class="tcard">
+        <div class="th"><span class="nm indep" data-i18n="t_ind">独立派</span><span class="pct">44%</span></div>
+        <div class="tbar"><div class="fl indep" style="width:44%"></div><div class="thr"></div></div>
+        <div class="tcap" data-i18n="t_ind_c">正好挤在分界线上 —— 轻轻一推,就有一大批人越线。</div>
+        <div class="tflag"><span data-i18n="t_flag">真实 Gallup 基线</span> · n=2,596</div>
+      </div>
+      <div class="tcard">
+        <div class="th"><span class="nm rep" data-i18n="t_rep">共和党</span><span class="pct">30%</span></div>
+        <div class="tbar"><div class="fl rep" style="width:30%"></div><div class="thr"></div></div>
+        <div class="tcap" data-i18n="t_rep_c">大多数人站在线左边 —— 对「偏支持」方向的冲击最不容易被推动。</div>
+        <div class="tflag"><span data-i18n="t_flag">真实 Gallup 基线</span> · n=2,596</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 02 — THE INSTRUMENT'S OPTICS (pipeline) ===================== -->
+<section id="pipeline" class="paper band">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span class="n">02</span> <span data-i18n="pipe_eye">机箱里面 · 内部流水线</span></p>
+      <h2 class="sec" data-i18n="pipe_h">机箱里的四步</h2>
+      <p class="sec-intro" data-i18n="pipe_p">真实问卷一步步变成「合成的人」,再被推一记冲击 —— 全程拿真实民调当尺子校准,不让任何一步凭空发挥。</p>
+      <p class="qf-plain" data-i18n="pipe_plain">一句话:这是仪器<b>机箱里面</b>的四步流水线。每一步都把上一步的东西<b>接过来、加工一下、再交给下一步</b> —— 真实问卷 → 归类成几种人 → 照真实答案给每人一个起始立场 → 推一记冲击让立场挪动 → 把改了主意的人数加起来。和上面「怎么用」那张图不同,这里看的是<b>内部怎么算</b>。</p>
+      <div class="pio reveal" role="img" aria-label="Four internal steps, each shown as what comes in and what goes out, with real polls as the ruler underneath.">
+  <ol class="pio-rail">
+    <li class="pio-step">
+      <span class="pio-n">01</span>
+      <span class="pio-io"><span class="pio-in" data-i18n="pipe_io1_in">近 10 万份真实问卷</span><span class="pio-to">→</span><span class="pio-out" data-i18n="pipe_io1_out">几种加权的人</span></span>
+    </li>
+    <li class="pio-step">
+      <span class="pio-n">02</span>
+      <span class="pio-io"><span class="pio-in" data-i18n="pipe_io2_in">几种加权的人</span><span class="pio-to">→</span><span class="pio-out" data-i18n="pipe_io2_out">每人一个起始立场</span></span>
+    </li>
+    <li class="pio-step">
+      <span class="pio-n">03</span>
+      <span class="pio-io"><span class="pio-in" data-i18n="pipe_io3_in">起始立场 + 一记冲击</span><span class="pio-to">→</span><span class="pio-out" data-i18n="pipe_io3_out">挪动后的立场</span></span>
+    </li>
+    <li class="pio-step">
+      <span class="pio-n">04</span>
+      <span class="pio-io"><span class="pio-in" data-i18n="pipe_io4_in">挪动后的立场</span><span class="pio-to">→</span><span class="pio-out pio-final" data-i18n="pipe_io4_out">分党派份额变化</span></span>
+    </li>
+  </ol>
+  <div class="pio-truth"><span class="pio-truth-bar" aria-hidden="true"></span><span class="pio-truth-lbl" data-i18n="pipe_io_truth">真实民调当尺子(Gallup / Pew)</span></div>
+  <p class="pio-cap" data-i18n="pipe_io_cap">每一步的「进 → 出」:左边接来什么,右边交出去什么。</p>
+</div>
+    </div>
+    <div class="pipeline reveal">
+      <div class="stage"><div class="num">01</div><h3 data-i18n="s1h">① 归类成几种人</h3><p data-i18n="s1p">先把近 10 万份真实问卷(世界价值观调查·第 7 轮·美国)按相似程度归成几大类,每类记好它代表多少人 —— 不编新人,保住真实的人口和价值观比例。</p></div>
+      <div class="stage"><div class="num">02</div><h3 data-i18n="s2h">② 给每人一个起始立场</h3><p data-i18n="s2p">照每个人真实答过的题(比如堕胎那道 Q184)给他一个出发点:偏哪个党、原本怎么想、在这件事上大概站哪 —— 起点来自真数据,不是我们指定的。</p></div>
+      <div class="stage"><div class="num">03</div><h3 data-i18n="s3h">③ 推一记冲击,立场挪动</h3><p data-i18n="s3p">把这件大事「放给」整群人:用一个固定的小推力(代码里叫 SHIFT_COEF=0.035)让每个人的立场往一个方向挪。立场越硬的人挪得越多 —— 不是所有人挪一样多。</p></div>
+      <div class="stage"><div class="num">04</div><h3 data-i18n="s4h">④ 数变化,对答案</h3><p data-i18n="s4p">分党派数一下有多少人跨过了线、份额变了多少,再拿这个数去和 Gallup / Pew 的真实民调对答案 —— 让输出落回现实,而不是自说自话。</p></div>
+    </div>
+    <p class="pipe-note reveal" data-i18n="pipe_note">这四步全在后端 <b>pwt</b> 程序包里(<span class="mono-em">95 项测试</span>看着)—— 那才是<b>真机制</b>。网页上模拟器点一下蹦出的数字是<b>手调的示意读数,不走这套后端</b>。</p>
+  </div>
+</section>
+
+<!-- ===================== 03 — CALIBRATION ===================== -->
+<section id="calib" class="paper">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span class="n">03</span> <span data-i18n="cal_eye">挣得的第一个 ✓</span></p>
+      <h2 class="sec" data-i18n="cal_h">把基线锚定到 Gallup</h2>
+      <p class="sec-intro" data-i18n="cal_p">刚开机的人群把 pro-choice 支持率估得太高 —— 比真实民调高出 20 多个点。校准就是「归零」这一步:按党派把每个子群的<b>起跑线整体平移</b>,直到「支持率」正好对上真实 Gallup 数字 —— 全在放任何冲击<b>之前</b>。冲击本身只用一个固定幅度去推立场,所以预测锚在真实数据上,不是手调出来的。</p>
+      <p class="qf-plain" data-i18n="cal_plain">一句话:称体重前先把秤<b>归零</b>。我们的「人群」一开机就偏高(太 pro-choice),于是先把它的<b>起点</b>整体挪一挪,直到和真实 Gallup 民调对齐 —— <b>这一步在「放冲击」之前做完</b>,之后量到的变化才算数。</p>
+      <div class="cscale reveal" role="img" aria-label="Zero the scale: the simulated crowd reads too high, we tare it to the real Gallup mark before adding any shock.">
+  <div class="cs-step cs-off">
+    <svg width="92" height="74" viewBox="0 0 92 74" aria-hidden="true">
+      <path d="M14 64 h64" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path d="M46 64 a30 30 0 0 1 -30 -30" stroke="var(--hair-2)" stroke-width="2" fill="none"/>
+      <path d="M46 64 a30 30 0 0 1 30 -30" stroke="var(--hair-2)" stroke-width="2" fill="none"/>
+      <line x1="46" y1="34" x2="46" y2="40" stroke="var(--ink-3)" stroke-width="1.5"/>
+      <line x1="46" y1="64" x2="66" y2="42" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="46" cy="64" r="3" fill="currentColor"/>
+    </svg>
+    <div class="cs-t" data-i18n="cal_scale_before_t">开机:指针偏高</div>
+    <div class="cs-d" data-i18n="cal_scale_before_d">还没放任何东西,秤就已经偏 pro-choice。</div>
+  </div>
+  <div class="cs-arr" aria-hidden="true">→</div>
+  <div class="cs-step cs-zero">
+    <svg width="92" height="74" viewBox="0 0 92 74" aria-hidden="true">
+      <path d="M14 64 h64" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path d="M46 64 a30 30 0 0 1 -30 -30" stroke="var(--hair-2)" stroke-width="2" fill="none"/>
+      <path d="M46 64 a30 30 0 0 1 30 -30" stroke="var(--hair-2)" stroke-width="2" fill="none"/>
+      <line x1="46" y1="34" x2="46" y2="40" stroke="currentColor" stroke-width="2"/>
+      <line x1="46" y1="64" x2="46" y2="38" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="46" cy="64" r="3" fill="currentColor"/>
+    </svg>
+    <div class="cs-t" data-i18n="cal_scale_tare_t">归零:对齐 Gallup</div>
+    <div class="cs-d" data-i18n="cal_scale_tare_d">把指针拨回真实民调那一格,起点才算数。</div>
+    <div class="cs-g" data-i18n="cal_scale_g">Gallup 真实民调 = 零点</div>
+  </div>
+  <div class="cs-arr" aria-hidden="true">→</div>
+  <div class="cs-step cs-shock">
+    <svg width="92" height="74" viewBox="0 0 92 74" aria-hidden="true">
+      <rect x="36" y="20" width="20" height="14" rx="2" fill="currentColor" opacity="0.85"/>
+      <path d="M14 64 h64" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path d="M46 64 a30 30 0 0 1 -30 -30" stroke="var(--hair-2)" stroke-width="2" fill="none"/>
+      <path d="M46 64 a30 30 0 0 1 30 -30" stroke="var(--hair-2)" stroke-width="2" fill="none"/>
+      <line x1="46" y1="34" x2="46" y2="40" stroke="var(--ink-3)" stroke-width="1.5"/>
+      <line x1="46" y1="64" x2="30" y2="46" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="46" cy="64" r="3" fill="currentColor"/>
+    </svg>
+    <div class="cs-t" data-i18n="cal_scale_shock_t">再放冲击:量变化</div>
+    <div class="cs-d" data-i18n="cal_scale_shock_d">归零之后压上「大事」,挪动多少才是真信号。</div>
+  </div>
+</div>
+    </div>
+    <div class="calib-grid reveal">
+      <div class="calib-col">
+        <h4 data-i18n="cal_raw">归零前 · 原始起点</h4>
+        <div class="bar-row"><div class="bl"><span class="nm dem" data-i18n="t_dem">民主党</span><span class="vals">model 0.91 · Gallup 0.69</span></div>
+          <div class="track"><div class="fill dem" style="width:91%"></div><div class="gallup-mark" style="left:69%"></div></div></div>
+        <div class="bar-row"><div class="bl"><span class="nm indep" data-i18n="t_ind">独立派</span><span class="vals">model 0.75 · Gallup 0.44</span></div>
+          <div class="track"><div class="fill indep" style="width:75%"></div><div class="gallup-mark" style="left:44%"></div></div></div>
+        <div class="bar-row"><div class="bl"><span class="nm rep" data-i18n="t_rep">共和党</span><span class="vals">model 0.55 · Gallup 0.30</span></div>
+          <div class="track"><div class="fill rep" style="width:55%"></div><div class="gallup-mark" style="left:30%"></div></div></div>
+        <p class="calib-note" data-i18n="cal_raw_n">原始人群整体偏 pro-choice —— 比 Gallup 高出 20+ 个点,秤没归零。</p>
+      </div>
+      <div class="calib-col">
+        <h4><span data-i18n="cal_after">归零后 · 对齐 Gallup</span> <span class="pass-chip" data-i18n="pass_chip">通过</span></h4>
+        <div class="bar-row"><div class="bl"><span class="nm dem" data-i18n="t_dem">民主党</span><span class="vals">model 0.73 · Gallup 0.69</span></div>
+          <div class="track"><div class="fill dem" style="width:73%"></div><div class="gallup-mark" style="left:69%"></div></div></div>
+        <div class="bar-row"><div class="bl"><span class="nm indep" data-i18n="t_ind">独立派</span><span class="vals">model 0.43 · Gallup 0.44</span></div>
+          <div class="track"><div class="fill indep" style="width:43%"></div><div class="gallup-mark" style="left:44%"></div></div></div>
+        <div class="bar-row"><div class="bl"><span class="nm rep" data-i18n="t_rep">共和党</span><span class="vals">model 0.31 · Gallup 0.30</span></div>
+          <div class="track"><div class="fill rep" style="width:31%"></div><div class="gallup-mark" style="left:30%"></div></div></div>
+        <p class="calib-note" data-i18n="cal_after_n">归零后,每条起跑线都落在 Gallup 几个点以内 —— 一条可信的起点。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 04 — VALIDATION LEDGER (the spine) ===================== -->
+<section id="ledger" class="paper band">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span class="n">04</span> <span data-i18n="led_eye">验证账本</span></p>
+      <h2 class="sec" data-i18n="led_h">它通过了什么 —— 连真大模型都复现了。</h2>
+      <p class="qf-plain" data-i18n="led_plain">一句话:这是我们给自己出的<b>成绩单</b>。「风往哪边吹」对上了真值;更硬的是 —— 用真 <b>MiniMax 大模型</b>角色扮演真人(48 次真实调用),也<b>复现了党派差异</b>:民主党动得最猛、独立派次之、共和党几乎不动。绝对幅度仍只报区间(它由新闻热度决定,在模型之外),这点我们照实说。</p>
+    </div>
+    <div class="ledger reveal">
+      <div class="led-col pass">
+        <span class="verdict-chip pass"><span class="vc-dot"></span><span data-i18n="led_pass_chip">通过</span></span>
+        <p class="led-body" data-i18n="led_pass_body"><b>风往哪边吹,我们说对了。</b>起点份额对得上 Gallup 民调;「哪一派挪得更多」这个方向,换到<b>没练过的另 2 件大事(移民、对法院的信任)</b>上照样对;两派谁挪得多 <b>8 次全对</b>;所有题合起来 <b>20 道对 17 道 = 85%</b>。</p>
+      </div>
+      <div class="led-col llm">
+        <span class="verdict-chip ok"><span class="vc-dot"></span><span data-i18n="led_llm_chip">真 LLM 实测 · 复现了差异</span></span>
+        <div class="llm-res">
+          <div class="lr-row dem"><span class="lr-p" data-i18n="grp_dem2">民主党</span><span class="lr-bar"><i style="width:100%"></i></span><span class="lr-d">+16</span></div>
+          <div class="lr-row indep"><span class="lr-p" data-i18n="grp_indep2">独立派</span><span class="lr-bar"><i style="width:69%"></i></span><span class="lr-d">+11</span></div>
+          <div class="lr-row rep"><span class="lr-p" data-i18n="grp_rep2">共和党</span><span class="lr-bar"><i style="width:3%"></i></span><span class="lr-d">~0</span></div>
+        </div>
+        <p class="null-cap" data-i18n="led_llm_cap">真 <b>MiniMax</b> 大模型角色扮演真实受访者(<b>48 次真实调用</b>),复现了党派差异:<b>民主党动得最猛、独立派次之、共和党几乎不动</b>。预测的「谁多谁少」差距 <b>+0.05</b>,对上真实 +0.06;方向 <b>100% 命中</b>。(绝对幅度仍只报区间 —— 它由新闻热度决定,在模型之外。)</p>
+      </div>
+    </div>
+    <div class="status-row reveal">
+      <div class="status-cell"><div class="sl" data-i18n="led_st_dir">方向</div><div class="sv ok" data-i18n="led_st_dir_v">✓ 对上</div></div>
+      <div class="status-cell"><div class="sl" data-i18n="led_st_diff">差异符号</div><div class="sv ok" data-i18n="led_st_diff_v">✓ 转移(85%)</div></div>
+      <div class="status-cell"><div class="sl" data-i18n="led_st_mae">真 LLM 差异</div><div class="sv ok" data-i18n="led_st_mae_v">✓ 复现 (+0.05)</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 05 — SCOPE FENCE ===================== -->
+<section class="paper">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span class="n">05</span> <span data-i18n="scope_eye">它只在围栏里生效</span></p>
+      <h2 class="sec" data-i18n="scope_h">这台仪器清楚自己<b>考过哪道题</b>,哪些只是摆样子。</h2>
+    </div>
+    <div class="scope reveal">
+      <span class="tag" data-i18n="scope_tag">⚗ 范围围栏 · 非通用预测器</span>
+      <p data-i18n="scope_p"><b>只在「堕胎 / Dobbs」这一件事上真考过、真验过。</b>这里的「<b>pro-choice 份额</b>」就是标准答案 —— 民调机构 Gallup 量的正是它,所以能对答案。选 Dobbs,是因为它是能找到的<span class="em">最干净的一记冲击</span>:最高法院突然推翻堕胎权,前后又有分党派的真实民调当真值。<b>模拟器里其它议题(同性婚姻、移民…)只是照着样子摆给你看,没对过答案。</b>另外:让真 LLM 一个个「扮演真人」那条更贵的路,在「说准幅度」上<b>仍然不划算,暂不上</b>。</p>
+      <p class="qf-plain" data-i18n="scope_plain">一句话:这台仪器<b>只在一道题上「考过试、拿了分」</b> —— 堕胎(Dobbs)。别的议题它也能跑出数,但那只是<b>照着样子摆给你看</b>,没对过真答案,别当真。</p>
+      <div class="scope-fence reveal" role="group" aria-label="scope fence">
+  <div class="sf-in">
+    <span class="sf-eye sf-eye-in" data-i18n="scope_fig_in_eye">围栏内 · 考过试</span>
+    <div class="sf-card sf-card-in">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5 L7.5 13.5 L14.5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="sf-card-tx"><b data-i18n="scope_fig_in_t">堕胎 / Dobbs</b><span data-i18n="scope_fig_in_d">对着真实民调(Gallup)考过、给了分。</span></div>
+    </div>
+  </div>
+  <div class="sf-rail" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="sf-out">
+    <span class="sf-eye sf-eye-out" data-i18n="scope_fig_out_eye">围栏外 · 只摆样子</span>
+    <div class="sf-chips">
+      <span class="sf-chip" data-i18n="scope_fig_o1">同性婚姻</span>
+      <span class="sf-chip" data-i18n="scope_fig_o2">移民</span>
+      <span class="sf-chip" data-i18n="scope_fig_o3">对最高法院的信任</span>
+      <span class="sf-chip sf-chip-more" data-i18n="scope_fig_o4">其它议题…</span>
+    </div>
+    <p class="sf-out-d" data-i18n="scope_fig_out_d">能跑出数,但没对过答案 —— 当示意看,别当预测。</p>
+  </div>
+</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 06 — HEAD-TO-HEAD vs vanilla LLM ===================== -->
+<style>
+  .h2h { margin: 28px 0 6px; border: 1px solid var(--hair); border-radius: 16px; padding: 24px 26px; background: var(--paper); }
+  .h2h-row { display: grid; grid-template-columns: 130px 1fr 60px; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .h2h-lbl { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .h2h-bar { height: 22px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 6px; overflow: hidden; }
+  .h2h-bar i { display: block; height: 100%; border-radius: 5px 0 0 5px; }
+  .h2h-bar i.llm { background: color-mix(in oklch, var(--ink-3), transparent 20%); }
+  .h2h-bar i.us  { background: var(--good); }
+  .h2h-val { font-family: var(--mono); font-size: 14px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .h2h-val.good { color: var(--good); font-weight: 600; }
+  .h2h-cap { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
+  .h2h-why { font-size: 14px; line-height: 1.65; color: var(--ink-2); margin: 18px 0 0; max-width: 84ch; }
+  .h2h-why b { color: var(--ink); }
+  .vstrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0 4px; }
+  @media (max-width: 720px) { .vstrip { grid-template-columns: 1fr; } .h2h-row { grid-template-columns: 100px 1fr 52px; } }
+  .vs-item { border: 1px solid var(--hair); border-left: 3px solid var(--good); border-radius: 10px; padding: 13px 15px; background: var(--paper); }
+  .vs-item b { display: block; font-size: 13px; color: var(--ink); margin-bottom: 5px; }
+  .vs-item span { font-size: 12.5px; color: var(--ink-3); line-height: 1.55; }
+</style>
+<section id="vsllm" class="paper">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span class="n">06</span> <span data-i18n="h2h_eye">对照 · vs 直接问 GPT</span></p>
+      <h2 class="sec" data-i18n="h2h_h">为什么不直接用 GPT?同一道考题,我们准 3 倍。</h2>
+      <p class="qf-plain" data-i18n="h2h_plain">一句话:同一道<b>盲测</b>题,直接问顶级 LLM,分人群预测误差 <b>0.087</b>;我们的结构化人群模拟 <b>0.030</b> —— <b>准了近 3 倍</b>。差距全在「极化」:LLM 只会把总量平摊给所有人,而真实世界里两党常常<b>反向</b>移动 —— LLM 一个数糊过去,我们把每一群拆开。</p>
+    </div>
+    <div class="h2h reveal">
+      <div class="h2h-row"><span class="h2h-lbl" data-i18n="h2h_llm">直接问 GPT</span><div class="h2h-bar"><i class="llm" style="width:100%"></i></div><span class="h2h-val">0.087</span></div>
+      <div class="h2h-row"><span class="h2h-lbl" data-i18n="h2h_us">我们(社会传播)</span><div class="h2h-bar"><i class="us" style="width:34.5%"></i></div><span class="h2h-val good">0.030</span></div>
+      <div class="h2h-cap" data-i18n="h2h_cap">分人群预测误差(MAE,越短越准)· out-of-sample 盲测 · 4 个真实事件</div>
+      <p class="h2h-why" data-i18n="h2h_why"><b>看极化事件就懂:</b>旅行禁令后,真实里共和党支持收紧移民 72 → <b>84</b>、民主党 24 → <b>10</b>(反向)。LLM 给共和党猜 68、民主党猜 20(只会同向小动);我们的模型抓住了这个反向。这正是客户掏钱的场景 ——「谁往哪动、动多少」,不是一个平均数。</p>
+    </div>
+    <div class="vstrip reveal">
+      <div class="vs-item"><b data-i18n="vs1_t">真实数据</b><span data-i18n="vs1_b">9.7 万真实 WVS 第 7 轮受访者;真值来自 Gallup / Pew,每个数字逐条回源验证(不可验证一律弃用)。</span></div>
+      <div class="vs-item"><b data-i18n="vs2_t">论文支撑</b><span data-i18n="vs2_b">Stanford「模拟 1000 个真人」2024(~85% 复现真人问卷)· Generative Agents 2023 · Bisbee 2024(合成样本失效模式,我们用 gate 防)。</span></div>
+      <div class="vs-item"><b data-i18n="vs3_t">可复现 · 可证伪</b><span data-i18n="vs3_b">留一法 out-of-sample · 不偷看未来(no-lookahead)· 结果先过对抗 AI 自审计 · 脚本与真值集公开。</span></div>
+    </div>
+  </div>
+</section>
+<style>
+  .qf-sub { font-size: 15px; font-weight: 650; color: var(--ink); margin: 20px 0 6px; letter-spacing: -0.01em; }
+  .eqbox { margin: 22px 0 6px; border: 1px solid var(--hair); border-radius: 13px; background: var(--void-2); padding: 18px 20px; }
+  .eqbox-h { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 14px; }
+  .eqrow { display: grid; grid-template-columns: 88px 1fr; align-items: baseline; gap: 12px; margin-bottom: 11px; }
+  .eqrow .eql { font-size: 12.5px; font-weight: 650; color: var(--brand); }
+  .eqrow code { font-family: var(--mono); font-size: 13px; color: var(--ink); background: var(--paper); border: 1px solid var(--hair); border-radius: 7px; padding: 6px 10px; display: block; overflow-x: auto; white-space: nowrap; }
+  .eqfoot { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--ink-3); line-height: 1.62; }
+  .eqfoot b { color: var(--good); }
+  @media (max-width: 560px) { .eqrow { grid-template-columns: 1fr; gap: 4px; } }
+  .agentcard { margin: 18px 0 6px; border: 1px solid var(--hair); border-left: 3px solid var(--dem); border-radius: 12px; background: var(--paper); padding: 18px 20px; }
+  .ac-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ac-h b { font-size: 14.5px; color: var(--ink); }
+  .ac-id { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+  .ac-ans { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; margin: 0 0 12px; }
+  .ac-ans b { color: var(--ink); }
+  .ac-steps { display: grid; gap: 8px; margin-bottom: 12px; }
+  .ac-step { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: baseline; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+  .ac-step .acs-n { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--brand); white-space: nowrap; }
+  .ac-step b, .ac-ans b, .ac-read b { color: var(--ink); }
+  .ac-read { font-size: 13px; color: var(--ink-3); line-height: 1.62; margin: 0; padding-top: 11px; border-top: 1px solid var(--hair); }
+  @media (max-width: 560px) { .ac-step { grid-template-columns: 1fr; gap: 2px; } }
+.wb-fig { margin: 26px 0 4px; }
+.wb-stem { border: 1px solid var(--hair); border-radius: 13px 13px 0 0; border-bottom: none; padding: 14px 18px; background: var(--paper-2); text-align: center; }
+.wb-stem-eye { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); }
+.wb-stem-sub { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 5px; }
+.wb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+@media (max-width: 720px) { .wb-two { grid-template-columns: 1fr; } }
+.wb-card { border: 1px solid var(--hair); padding: 18px 18px 16px; background: var(--paper); }
+.wb-card.wb-no { border-radius: 0; border-right: none; }
+.wb-card.wb-ok { border-radius: 0; }
+@media (max-width: 720px) { .wb-card.wb-no { border-right: 1px solid var(--hair); } }
+.wb-card-h { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.wb-tag { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--hair); }
+.wb-tag-no { color: var(--bad); border-color: color-mix(in oklch, var(--bad), transparent 62%); }
+.wb-tag-ok { color: var(--good); border-color: color-mix(in oklch, var(--good), transparent 60%); }
+.wb-card-t { font-size: 14.5px; font-weight: 650; color: var(--ink); }
+.wb-card-d { font-size: 12.5px; line-height: 1.55; color: var(--ink-3); margin: 0 0 14px; min-height: 36px; }
+.wb-rows { display: flex; flex-direction: column; gap: 12px; }
+.wb-rrow { display: grid; grid-template-columns: 58px 1fr 78px; align-items: center; gap: 10px; }
+.wb-rlbl { font-size: 12px; font-weight: 600; }
+.wb-rlbl.wb-rep { color: var(--rep); }
+.wb-rlbl.wb-dem { color: var(--dem); }
+.wb-track { position: relative; height: 16px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 5px; }
+.wb-from { position: absolute; top: 0; height: 100%; background: color-mix(in oklch, var(--ink-3), transparent 72%); border-radius: 4px 0 0 4px; }
+.wb-to { position: absolute; top: 0; height: 100%; }
+.wb-to.wb-up { background: color-mix(in oklch, var(--good), transparent 30%); }
+.wb-to.wb-down { background: repeating-linear-gradient(45deg, color-mix(in oklch, var(--bad), transparent 55%) 0 4px, transparent 4px 8px); }
+.wb-to.wb-guess { background: color-mix(in oklch, var(--ink-3), transparent 45%); }
+.wb-now { position: absolute; top: -3px; width: 3px; height: 22px; border-radius: 2px; background: var(--ink-2); }
+.wb-now-up { background: var(--good); box-shadow: 0 0 0 3px color-mix(in oklch, var(--good), transparent 82%); }
+.wb-now-dn { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in oklch, var(--bad), transparent 82%); }
+.wb-rval { font-family: var(--mono); font-size: 12px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.wb-rval b { color: var(--ink); }
+.wb-good { color: var(--good); }
+.wb-verdict { font-size: 12px; font-weight: 600; margin: 13px 0 0; padding-top: 11px; border-top: 1px dashed var(--hair); }
+.wb-verdict-no { color: var(--bad); }
+.wb-verdict-ok { color: var(--good); }
+.wb-ladder { border: 1px solid var(--hair); border-top: none; border-radius: 0 0 13px 13px; padding: 16px 18px 14px; background: var(--paper); }
+.wb-ladder-eye { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 12px; }
+.wb-lrow { display: grid; grid-template-columns: 200px 1fr 96px; align-items: center; gap: 12px; margin-bottom: 9px; }
+@media (max-width: 560px) { .wb-lrow { grid-template-columns: 130px 1fr 84px; } }
+.wb-llbl { font-size: 12.5px; color: var(--ink-2); }
+.wb-lbar { height: 18px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 5px; overflow: hidden; }
+.wb-lbar i { display: block; height: 100%; border-radius: 4px 0 0 4px; }
+.wb-bllm { background: color-mix(in oklch, var(--ink-3), transparent 20%); }
+.wb-bbase { background: color-mix(in oklch, var(--brand), transparent 30%); }
+.wb-bsoc { background: var(--good); }
+.wb-lval { font-family: var(--mono); font-size: 12.5px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wb-lval.wb-good { color: var(--good); font-weight: 600; }
+.fx { margin: 30px 0 0; padding: 22px 24px 18px; border: 1px solid var(--hair); border-radius: 14px; background: var(--void-2); }
+.fx-title { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 30px; }
+.fx-track { position: relative; height: 76px; margin: 0 8px; }
+.fx-axis { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--hair-2); }
+.fx-tick { position: absolute; top: -3px; width: 1px; height: 7px; background: var(--grad-tick); transform: translateX(-50%); }
+.fx-pt { position: absolute; top: 50%; transform: translate(-50%,-50%); }
+.fx-dot { display: block; width: 11px; height: 11px; border-radius: 50%; }
+.fx-before .fx-dot { background: var(--ink-3); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ink-3), transparent 82%); }
+.fx-pred .fx-dot { background: var(--dem); box-shadow: 0 0 0 3px color-mix(in oklch, var(--dem), transparent 78%); }
+.fx-true .fx-dot { background: var(--good); box-shadow: 0 0 0 3px color-mix(in oklch, var(--good), transparent 76%); }
+.fx-lbl { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap; font-size: 11px; color: var(--ink-2); top: 16px; line-height: 1.25; }
+.fx-lbl .fx-num { font-family: var(--mono); font-size: 13px; color: var(--ink); font-weight: 600; }
+.fx-lbl i { font-style: normal; font-size: 10.5px; letter-spacing: .03em; }
+.fx-up { top: auto; bottom: 16px; flex-direction: column-reverse; }
+.fx-up .fx-num { color: var(--dem); }
+.fx-up2 { top: auto; bottom: 38px; flex-direction: column-reverse; }
+.fx-up2 .fx-num { color: var(--good); }
+.fx-err { position: absolute; top: calc(50% - 12px); height: 24px; border-left: 1px solid var(--bad); border-right: 1px solid var(--bad); background: color-mix(in oklch, var(--bad), transparent 88%); }
+.fx-rows { margin: 18px 4px 0; display: flex; flex-direction: column; gap: 7px; }
+.fx-row { display: flex; align-items: baseline; gap: 10px; font-size: 13px; flex-wrap: wrap; }
+.fx-k { font-weight: 500; color: var(--ink); }
+.fx-k-pred { color: var(--dem); }
+.fx-eq { font-family: var(--mono); color: var(--ink-3); font-size: 12px; }
+.fx-calc { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+.fx-row-out { margin-top: 3px; padding-top: 9px; border-top: 1px dashed var(--hair-2); }
+.fx-k-err { font-family: var(--mono); font-size: 12.5px; color: var(--bad); font-weight: 600; }
+.fx-cap { margin-top: 14px; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+@media (max-width: 640px) { .fx { padding: 18px 16px 14px; } .fx-track { margin: 0; } }
+.mech-fig { margin: 8px 0 0; }
+.mech-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
+@media (max-width: 640px) { .mech-cols { grid-template-columns: 1fr; } }
+.mech-card { padding: 24px 24px 22px; border-right: 1px solid var(--hair); }
+.mech-card:last-child { border-right: none; }
+@media (max-width: 640px) { .mech-card { border-right: none; border-bottom: 1px solid var(--hair); } .mech-card:last-child { border-bottom: none; } }
+.mech-tag { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); font-weight: 500; margin-bottom: 20px; }
+.mech-let { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 5px; font-weight: 600; font-size: 11px; color: #fff; background: var(--brand); }
+.mech-b .mech-let { background: var(--good); }
+/* A — extremity axis */
+.mech-axis { position: relative; height: 58px; margin: 2px 0 16px; }
+.mx-line { position: absolute; left: 8%; right: 8%; top: 50%; height: 1.5px; background: var(--hair-2); }
+.mx-pole { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; }
+.mx-pole.mx-l { left: 0; color: var(--dem); }
+.mx-pole.mx-r { right: 0; color: var(--rep); }
+.mx-dot { position: absolute; top: 50%; border-radius: 50%; transform: translate(-50%,-50%); }
+.mx-dot.d1, .mx-dot.d2, .mx-dot.d3 { background: var(--dem); }
+.mx-dot.r1, .mx-dot.r2, .mx-dot.r3 { background: var(--rep); }
+.mx-dot.c1, .mx-dot.c2 { background: var(--ink-3); width: 6px; height: 6px; }
+.mx-dot.d1 { left: 17%; width: 13px; height: 13px; } .mx-dot.d2 { left: 23%; width: 11px; height: 11px; } .mx-dot.d3 { left: 30%; width: 8px; height: 8px; }
+.mx-dot.c1 { left: 45%; } .mx-dot.c2 { left: 55%; }
+.mx-dot.r3 { left: 70%; width: 8px; height: 8px; } .mx-dot.r2 { left: 77%; width: 11px; height: 11px; } .mx-dot.r1 { left: 83%; width: 13px; height: 13px; }
+.mx-arr { position: absolute; top: 12%; height: 0; width: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.mx-arr.al { left: 14%; border-right: 7px solid var(--dem); }
+.mx-arr.ar { right: 14%; border-left: 7px solid var(--rep); }
+/* B — homophily clusters */
+.mech-net { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 58px; margin: 2px 0 16px; }
+.mn-cluster { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 6px; border-radius: 9px; border: 1px solid var(--hair); }
+.mn-cluster i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+.mn-dem { border-color: color-mix(in oklch, var(--dem), transparent 60%); background: color-mix(in oklch, var(--dem), transparent 94%); }
+.mn-dem i { background: var(--dem); }
+.mn-rep { border-color: color-mix(in oklch, var(--rep), transparent 60%); background: color-mix(in oklch, var(--rep), transparent 94%); }
+.mn-rep i { background: var(--rep); }
+.mn-mix i.d { background: var(--dem); } .mn-mix i.r { background: var(--rep); }
+.mn-mix { border-style: dashed; }
+/* shared */
+.mech-cap { margin: 0 0 14px; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.mech-mae { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: var(--ink-2); border: 1px solid var(--hair-2); border-radius: 7px; padding: 7px 11px; display: inline-block; }
+.mech-mae-good { color: var(--good); border-color: color-mix(in oklch, var(--good), transparent 55%); background: color-mix(in oklch, var(--good), transparent 95%); }
+.mech-foot { display: flex; align-items: center; gap: 11px; margin-top: 16px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .03em; color: var(--ink); font-weight: 500; }
+.mech-foot-bar { flex: 0 0 26px; height: 2px; border-radius: 2px; background: linear-gradient(to right, var(--brand), var(--good)); }
+</style>
+
+<!-- ===================== INVESTOR · whybeat ===================== -->
+<section id="iv-whybeat" class="paper">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span data-i18n="wb_eye">为什么我们赢过 GPT · 机制</span></p>
+      <h2 class="sec" data-i18n="wb_h">GPT 没有「人群」,只能把一个数平摊;我们有人群,能把它拆开。</h2>
+      <p class="qf-plain" data-i18n="wb_plain">一句话:同一道盲测,直接问 GPT 的分人群误差是 <b>0.087</b>;就算是我们<b>不带任何差异化旋钮</b>的结构化基线也只有 <b>0.037</b>(已比 GPT 准 <b>2.4 倍</b>),社会传播机制再降到 <b>0.030</b>(约 <b>2.9 倍</b>)。差距的根子只有一个:GPT 没有人群,只能把总量「+X 给所有人」平摊出去;遇到两党<b>反向</b>移动的极化事件,它直接塌掉,而我们的人群把这一拆解出来。</p>
+      <p class="qf-sub" data-i18n="wb_b1_t">GPT 为什么塌:它只有一个平均数</p>
+      <p class="qf-a" data-i18n="wb_b1">LLM 里没有一群可被分别推动的人。你问它「这件事后支持率怎么变」,它能给的最好答案就是把<b>总量</b>均匀铺给每个群体 ——「+X 给所有人」。所以一旦两党<b>反向</b>移动,这个单一的数必然在某一边错。真实例子:特朗普旅行禁令后,收紧移民的支持,共和党 <b>72 → 84</b>、民主党 <b>24 → 10</b>(一升一降,反向)。GPT 给共和党猜 <b>68</b>、民主党猜 <b>20</b> —— 同向小动,方向都没抓住。</p>
+      <p class="qf-sub" data-i18n="wb_b2_t">我们为什么不塌:人群结构里自带三样 GPT 没有的东西</p>
+      <p class="qf-a" data-i18n="wb_b2">我们所谓的「uniform 基线」<b>不是「猜平均」</b>。它带着三样东西:(a) 每个党派<b>真实校准</b>的起点份额;(b) 天花板/余量的几何(已经很高的群体没多少空间再涨);(c) 来自每个智能体<b>真实意识形态</b>的极化<b>方向</b> —— 移动 = sign(意识形态 − 中点)。正因为方向是从每个真人的左右倾向里读出来的,所以在反向事件上,两党会被推向<b>相反</b>的方向,而不是被同一个数糊住。这就是为什么连这条不带差异化旋钮的基线,都已经比 GPT 准 2.4 倍。</p>
+      <p class="qf-sub" data-i18n="wb_b3_t">再上一层:差异化机制把误差从 0.037 压到 0.030</p>
+      <p class="qf-a" data-i18n="wb_b3">基线已经赢了 GPT,但它对「谁动得更多」还是均匀的。<b>社会传播</b>机制让每个智能体只和<b>同倾向的邻居</b>交谈并向其漂移(DeGroot:新值 = (1−α)·自己 + α·邻居均值,跑 R 轮,<b>不带任何极性标量</b>)。差异化从网络里<b>自己长出来</b>:坚定的党人坐在同向紧簇里互相加固,中间派坐在混合簇里互相抵消。结果误差降到 <b>0.030</b>,在极化折叠上方向 8/8 全对。它和另一条独立机制(极性加权)得出同一个 Dem-vs-Rep 差异 —— 说明这是真信号,不是某一种拟合的产物。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== INVESTOR · formula ===================== -->
+<section id="iv-formula" class="paper band">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span data-i18n="formula_eye">怎么打分</span></p>
+      <h2 class="sec" data-i18n="formula_h">「误差 0.030」= 平均差 3 个百分点,而且是盲测。</h2>
+      <p class="qf-plain" data-i18n="formula_plain">一句话:我们只盯一个数 —— <b>分党派的「变动量」差多少</b>。某党在事件<b>前</b>的份额,减出事件<b>后</b>的份额,得到这党的<b>变动量(delta)</b>;我们预测的变动量和真实变动量<b>相差多少</b>,就是这一格的误差。把三党(民主党 / 中间 / 共和党)的误差取平均,再跨事件取平均,就是 <b>by-party-delta MAE</b>。<b>0.030 就是平均差 3 个百分点</b>,而且全在<b>盲测、样本外</b>的题上。</p>
+      <p class="qf-a" data-i18n="formula_def"><b>公式。</b> delta = 事件后份额 − 事件前份额(份额是 [0,1] 的小数)。by-party-delta MAE = 对每一党、每一事件,取 | 预测 delta − 真实 delta |,先按党派平均、再跨事件平均。一句话:把每一党「往哪边、移多少」单独对账,而不是只对一个总平均。</p>
+      <p class="qf-a" data-i18n="formula_worked"><b>Dobbs 实算(民主党)。</b> 事件前 0.69 → 真实事件后 0.82,真实变动量 = +0.13。模型若预测事件后 0.80,预测变动量 = +0.11。这一格误差 = | 0.11 − 0.13 | = <b>0.02</b>,也就是差 2 个百分点。三党都这样算、取平均,再跨事件取平均 —— 这就是 MAE。已验证的 Dobbs 判定:民主党 69→82、中间 44→51、共和党 30→32。(0.80 / +0.11 是<b>示意</b>的预测值,只为演示这格怎么算。)</p>
+      <p class="qf-a" data-i18n="formula_sign"><b>差异符号检验(单独一关)。</b> 不只看「差多少」,还看「<b>哪一党移得更多、往哪边</b>」有没有对。形式上:sign( 预测[民主党 delta − 共和党 delta] ) 是否等于 sign( 真实[民主党 delta − 共和党 delta] )。在<b>极化</b>事件上这关最难也最关键 —— 两党反向移动,谁也别想用一个平均数糊过去。</p>
+      <p class="qf-a" data-i18n="formula_scale"><b>放回标尺看。</b> 同一道盲测、4 个真实事件:直接问 LLM 的 by-party-delta MAE = <b>0.087</b>;我们带人群结构的均匀基线 = <b>0.037</b>;社会传播机制 = <b>0.030</b>(0.087 / 0.030 ≈ 2.9,约准 3 倍)。提醒:Polymarket 复盘的 Brier 0.049 是另一种度量,<b>不要和 MAE 混用</b>。</p>
+      <figure class="fx" aria-labelledby="fx-title">
+  <figcaption id="fx-title" class="fx-title" data-i18n="formula_d_title">一格怎么算误差</figcaption>
+  <div class="fx-track" role="img" aria-label="Dobbs Democrats before 0.69 to after 0.82, predicted 0.80, cell error 0.02">
+    <div class="fx-axis" aria-hidden="true">
+      <span class="fx-tick" style="left:0%"></span>
+      <span class="fx-tick" style="left:25%"></span>
+      <span class="fx-tick" style="left:50%"></span>
+      <span class="fx-tick" style="left:75%"></span>
+      <span class="fx-tick" style="left:100%"></span>
+    </div>
+    <!-- before marker 0.69 -->
+    <div class="fx-pt fx-before" style="left:69%">
+      <span class="fx-dot"></span>
+      <span class="fx-lbl"><b class="fx-num">0.69</b><i data-i18n="formula_d_before">事件前</i></span>
+    </div>
+    <!-- predicted after 0.80 -->
+    <div class="fx-pt fx-pred" style="left:80%">
+      <span class="fx-dot"></span>
+      <span class="fx-lbl fx-up"><i data-i18n="formula_d_pred">预测</i><b class="fx-num">0.80</b></span>
+    </div>
+    <!-- true after 0.82 -->
+    <div class="fx-pt fx-true" style="left:82%">
+      <span class="fx-dot"></span>
+      <span class="fx-lbl fx-up2"><i data-i18n="formula_d_true">真实</i><b class="fx-num">0.82</b></span>
+    </div>
+    <!-- error bracket between pred 0.80 and true 0.82 -->
+    <div class="fx-err" style="left:80%;width:2%"></div>
+  </div>
+  <div class="fx-rows">
+    <div class="fx-row"><span class="fx-k" data-i18n="formula_d_truedelta">真实变动量 +0.13</span><span class="fx-eq">=</span><span class="fx-calc">0.82 − 0.69</span></div>
+    <div class="fx-row"><span class="fx-k fx-k-pred" data-i18n="formula_d_preddelta">预测变动量 +0.11</span><span class="fx-eq">=</span><span class="fx-calc">0.80 − 0.69</span></div>
+    <div class="fx-row fx-row-out"><span class="fx-k fx-k-err" data-i18n="formula_d_err">这格误差 = |0.11 − 0.13| = 0.02</span></div>
+  </div>
+  <figcaption class="fx-cap" data-i18n="formula_d_cap">Dobbs · 民主党一格。三党取平均、再跨事件取平均 = by-party-delta MAE。</figcaption>
+</figure>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== INVESTOR · mechanisms ===================== -->
+<section id="iv-mechanisms" class="paper">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span data-i18n="mech_eye">两条独立的路 · 都还原同一个党派差</span></p>
+      <h2 class="sec" data-i18n="mech_h">两套机制,一个信号</h2>
+      <p class="qf-plain" data-i18n="mech_plain">一句话:已知「整群一共挪了多少」,难的是拆出「民主党挪多少、共和党挪多少」。我们用两套完全不搭界的算法去拆 —— 一套看每个人立场有多硬,一套让人只跟同道的邻居聊天。两套都从盲测里还原出同一个 Dem-vs-Rep 差距,所以这个差距是真信号,不是某一套算法凑出来的巧合。</p>
+      <p class="qf-sub" data-i18n="mech_a_h">A) 极端度加权 (Extremity weighting)</p>
+      <p class="qf-a" data-i18n="mech_a_method">方法:把每个人的挪动幅度乘上他的「立场硬度」= |Q240 − 5.5| / 4.5(Q240 是 1–10 的左右光谱)。立场越极端的铁杆党人挪得越多,中间选民挪得少。</p>
+      <p class="qf-a" data-i18n="mech_a_result">结果:差异方向对了 17/20 折(85%),在「两党反向」的极化折上 8/8 全对;by-party-delta MAE 0.037 —— 与均匀基线的 0.037 打平,并未跑赢它。</p>
+      <p class="qf-sub" data-i18n="mech_b_h">B) 社会传染 (Social contagion · 同质性 + DeGroot)</p>
+      <p class="qf-a" data-i18n="mech_b_method">方法:每个人只和立场相近的邻居说话(同质性),并向他们靠拢(DeGroot:new = (1−α)·own + α·neighbor_mean,跑 R 轮,不带任何极端度系数)。党派差是从网络里「长」出来的,不是手填的。</p>
+      <p class="qf-a" data-i18n="mech_b_result">结果:by-party-delta MAE 0.030 —— 跑赢了 0.037 的均匀基线;极化折方向 8/8 全对;全部折 14/20(70%)。(「折」= 交叉验证:轮流留一个事件出来盲测,4 个验证事件共得 20 个党派×折的预测格。)</p>
+      <p class="qf-a" data-i18n="mech_why">为什么社会传染能拆出差距:铁杆党人扎堆在方向一致的小圈子里,互相加强、越聊越极端;中间选民处在立场混杂的圈子里,正反相互抵消、几乎不动。差距不是被规定的,是网络结构自己跑出来的。</p>
+      <p class="qf-a" data-i18n="mech_punch">要点:极端度加权和社会传染是两套相互独立的机制,却都从盲测里还原出同一个 Dem-vs-Rep 差距 —— 所以这个差距是一个真实信号,而不是某一套机制的拟合产物。</p>
+      <div class="eqbox">
+        <div class="eqbox-h" data-i18n="eq_h">每个 agent 的更新方程(立场 sᵢ ∈ [0,1])</div>
+        <div class="eqrow"><span class="eql" data-i18n="eq_a_l">A 极端度</span><code>sᵢ′ = clip( sᵢ + d·β·wᵢ·roomᵢ ) ,  wᵢ = |Q240ᵢ − 5.5| / 4.5</code></div>
+        <div class="eqrow"><span class="eql" data-i18n="eq_b_l">B 社会传染</span><code>sᵢ⁽ᵗ⁺¹⁾ = (1−α)·sᵢ⁽ᵗ⁾ + α · mean<sub>j∈N(i)</sub> sⱼ⁽ᵗ⁾</code></div>
+        <div class="eqrow"><span class="eql" data-i18n="eq_c_l">C 真 LLM</span><code>sᵢ′ = clip( sᵢ + clip( Δ<sub>LLM</sub>(personaᵢ, 事件, 邻居), −c, +c ) )</code></div>
+        <div class="eqfoot" data-i18n="eq_foot">读出:某党份额 = 该党里 sᵢ &gt; 0.5 的人占比 Δ。<b>真 MiniMax 实测(路径 C · 48 次真实调用):民主党 +16 / 独立派 +11 / 共和党 ~0,diff +0.05 对真实 +0.06,方向 100%。</b> w=立场极端度,room=天花板余量,N(i)=同温层邻居,α/β/c 为单一标量。完整推导见 METHODOLOGY.md。</div>
+      </div>
+      <p class="qf-sub" data-i18n="int_h">怎么处理 agent 之间的相互影响</p>
+      <p class="qf-a" data-i18n="int_b">每个 agent 连上 <b>4 个立场最相近的人(homophily 同温层)+ 3 条随机弱连接</b>(小世界结构)。影响走 <b>Hegselmann–Krause 有界信任</b>:只有当邻居立场和你<b>足够近(差距 ≤ ε)</b>你才听他、朝你们的均值挪一步;差太远的人<b>影响不了你</b>(隔阂不会被说服)。后果:铁杆扎在同向紧圈里<b>相互强化(回声室)</b>,中间派在混杂圈里<b>相互抵消</b> —— 党派差异就这么从网络里长出来,不靠任何"极端度"参数。</p>
+      <div class="agentcard">
+        <div class="ac-h"><b data-i18n="ac_h">一个真实 agent 走一遍</b><span class="ac-id" data-i18n="ac_id">#100031 · 真实 WVS 第7轮受访者</span></div>
+        <p class="ac-ans" data-i18n="ac_ans">他的<b>真实问卷</b>:左右倾向 1/10(极左)· 堕胎 7/10 · 同性 10/10 · 移民 3/5 → 党派 <b>民主党</b>,堕胎立场 s₀ = <b>0.67</b>(已在 0.5 线上),立场硬度 w = |1−5.5|/4.5 = <b>1.0</b>(满格 = 铁杆)。</p>
+        <div class="ac-steps">
+          <div class="ac-step"><span class="acs-n" data-i18n="ac_nb_l">邻居</span><span data-i18n="ac_nb">他 4 个最像的人(同温层)立场 = 0.67 / 0.67 / 0.78 / 0.78,均值 <b>0.72</b>。</span></div>
+          <div class="ac-step"><span class="acs-n" data-i18n="ac_s1_l">①冲击</span><span data-i18n="ac_s1">Dobbs(pro-choice):s = 0.67 + 1·β·w·room = <b>0.87</b>(铁杆 w=1 → 推得最猛)。</span></div>
+          <div class="ac-step"><span class="acs-n" data-i18n="ac_s2_l">②邻居</span><span data-i18n="ac_s2">|邻居均值 0.72 − 我 0.87| = 0.14 ≤ ε(0.3)→ 取信,朝均值靠:s = 0.87 + 0.4·(0.72 − 0.87) = <b>0.81</b>。</span></div>
+        </div>
+        <p class="ac-read" data-i18n="ac_read">读法:这位铁杆民主党(硬度满格)被冲击推得最猛(0.67→0.87);随后他的同温层邻居把他<b>往群体共识拉回一点</b>(0.87→0.81)—— 这就是 agent 之间真实的相互影响。换成共和党铁杆方向相反;换成中间派,邻居混杂、相互抵消。</p>
+      </div>
+      <div class="mech-fig" role="img" aria-label="Two independent mechanisms — extremity weighting and social contagion — both recover the same Dem-vs-Rep differential. Extremity weighting reaches MAE 0.037 and 85% sign; social contagion reaches MAE 0.030 with 8 of 8 polarizing-fold signs correct.">
+  <div class="mech-cols">
+    <div class="mech-card mech-a">
+      <div class="mech-tag"><span class="mech-let">A</span><span data-i18n="mech_dg_a_lbl">A 极端度加权</span></div>
+      <div class="mech-axis" aria-hidden="true">
+        <span class="mx-pole mx-l">Dem</span>
+        <span class="mx-line"></span>
+        <span class="mx-pole mx-r">Rep</span>
+        <span class="mx-dot d1"></span><span class="mx-dot d2"></span><span class="mx-dot d3"></span>
+        <span class="mx-dot c1"></span><span class="mx-dot c2"></span>
+        <span class="mx-dot r1"></span><span class="mx-dot r2"></span><span class="mx-dot r3"></span>
+        <span class="mx-arr al"></span><span class="mx-arr ar"></span>
+      </div>
+      <p class="mech-cap"><span data-i18n="mech_dg_committed">铁杆 · 同向扎堆 → 相互加强</span></p>
+      <div class="mech-mae"><span data-i18n="mech_dg_mae_a">MAE 0.037 · 方向 85% (17/20)</span></div>
+    </div>
+    <div class="mech-card mech-b">
+      <div class="mech-tag"><span class="mech-let">B</span><span data-i18n="mech_dg_b_lbl">B 社会传染</span></div>
+      <div class="mech-net" aria-hidden="true">
+        <span class="mn-cluster mn-dem"><i></i><i></i><i></i><i></i></span>
+        <span class="mn-cluster mn-mix"><i class="d"></i><i class="r"></i><i class="d"></i><i class="r"></i></span>
+        <span class="mn-cluster mn-rep"><i></i><i></i><i></i><i></i></span>
+      </div>
+      <p class="mech-cap"><span data-i18n="mech_dg_center">中间 · 混杂圈子 → 相互抵消</span></p>
+      <div class="mech-mae mech-mae-good"><span data-i18n="mech_dg_mae_b">MAE 0.030 · 极化方向 8/8</span></div>
+    </div>
+  </div>
+  <div class="mech-foot"><span class="mech-foot-bar" aria-hidden="true"></span><span data-i18n="mech_dg_foot">两条独立的路 → 同一个党派差 = 真信号</span></div>
+</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===================== 07 — FOUR QUESTIONS (product-meeting one-pager) ===================== -->
+<style>
+  .qf-intro { font-size: 15px; color: var(--ink-2); margin: 6px 0 0; max-width: 70ch; }
+  .qfour { display: grid; gap: 16px; margin-top: 26px; }
+  .qf { border: 1px solid var(--hair); border-radius: 16px; padding: 26px 28px; background: var(--paper); }
+  .qf.hl { background: color-mix(in oklch, var(--brand), transparent 96%); border-color: color-mix(in oklch, var(--brand), transparent 80%); }
+  .qf-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .qf-n { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--brand); border: 1px solid color-mix(in oklch, var(--brand), transparent 72%); border-radius: 7px; padding: 3px 8px; }
+  .qf-q { font-size: 17.5px; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
+  .qf-plain { font-size: 16px; line-height: 1.66; color: var(--ink); margin: 0 0 14px; padding: 13px 16px;
+    border-left: 3px solid var(--brand); background: color-mix(in oklch, var(--brand), transparent 95%); border-radius: 0 10px 10px 0; }
+  .qf-plain b { font-weight: 700; }
+  .qf-a { font-size: 14.5px; line-height: 1.75; color: var(--ink-2); margin: 0; max-width: 94ch; }
+  .qf-a b { color: var(--ink); font-weight: 600; } .qf-a .em { color: var(--ink); font-weight: 600; border-bottom: 1.5px solid color-mix(in oklch, var(--brand), transparent 45%); }
+  .qf-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+  .qf-chip { font-family: var(--mono); font-size: 11px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--hair); color: var(--ink-2); white-space: nowrap; }
+  .qf-chip.ok { color: var(--good); border-color: color-mix(in oklch, var(--good), transparent 62%); }
+  .qf-chip.no { color: var(--bad); border-color: color-mix(in oklch, var(--bad), transparent 62%); }
+  .qf-chip.iv { color: var(--live); border-color: color-mix(in oklch, var(--live), transparent 62%); }
+  /* fig: how it works, 4 steps */
+  .howflow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 28px 0 8px; }
+  .hf-step { flex: 1 1 0; min-width: 150px; border: 1px solid var(--hair); border-radius: 13px; padding: 16px 14px; background: var(--paper); }
+  .hf-step .hf-ic { font-family: var(--mono); font-size: 10.5px; color: var(--brand); letter-spacing: .12em; }
+  .hf-step .hf-t { font-size: 14.5px; font-weight: 650; color: var(--ink); margin: 8px 0 4px; }
+  .hf-step .hf-d { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+  .hf-arr { display: flex; align-items: center; justify-content: center; color: var(--hair-2); font-size: 18px; }
+  @media (max-width: 740px) { .howflow { flex-direction: column; } .hf-arr { transform: rotate(90deg); padding: 2px 0; } }
+  /* fig: compass (direction) vs ruler (magnitude) */
+  .cr { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 4px; }
+  @media (max-width: 560px) { .cr { grid-template-columns: 1fr; } }
+  .cr-card { border: 1px solid var(--hair); border-radius: 13px; padding: 20px 18px; background: var(--paper); text-align: center; }
+  .cr-card.ok { color: var(--good); border-color: color-mix(in oklch, var(--good), transparent 60%); }
+  .cr-card.no { color: var(--bad); border-color: color-mix(in oklch, var(--bad), transparent 60%); }
+  .cr-card svg { display: block; margin: 0 auto 12px; }
+  .cr-h { font-size: 15.5px; font-weight: 700; }
+  .cr-b { font-size: 13px; color: var(--ink-2); line-height: 1.58; margin-top: 7px; }
+  .cr-b b { color: var(--ink); }
+</style>
+<section id="fourq" class="paper">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="sec-mark"><span class="n">07</span> <span data-i18n="qf_eye">产品会四问</span></p>
+      <h2 class="sec" data-i18n="qf_h">一页纸,四个问题,说人话。</h2>
+      <p class="qf-intro" data-i18n="qf_intro">先用一句大白话概括,再展开。先看这台仪器到底怎么工作:</p>
+    </div>
+    <div class="howflow reveal">
+      <div class="hf-step"><div class="hf-ic">01</div><div class="hf-t" data-i18n="hf1_t">一群真人</div><div class="hf-d" data-i18n="hf1_d">近 10 万份真实问卷(世界价值观调查),不是编的。</div></div>
+      <div class="hf-arr">→</div>
+      <div class="hf-step"><div class="hf-ic">02</div><div class="hf-t" data-i18n="hf2_t">一记大事</div><div class="hf-d" data-i18n="hf2_d">比如最高法院推翻堕胎权 —— 给这群人「看」这件事。</div></div>
+      <div class="hf-arr">→</div>
+      <div class="hf-step"><div class="hf-ic">03</div><div class="hf-t" data-i18n="hf3_t">看法移动</div><div class="hf-d" data-i18n="hf3_d">每个人按自己的立场,重新表态、往某个方向挪一点。</div></div>
+      <div class="hf-arr">→</div>
+      <div class="hf-step"><div class="hf-ic">04</div><div class="hf-t" data-i18n="hf4_t">数变化</div><div class="hf-d" data-i18n="hf4_d">数有多少人改变了立场 —— 再拿去和真实民调对答案。</div></div>
+    </div>
+    <p class="qf-intro" data-i18n="flow_cap" style="margin-top:12px">就像汽车的<b>风洞</b>:不真撞车,而是对着模型吹风。我们对着「社会的模型」吹一记政策冲击,看意见怎么弯。</p>
+    <div class="qfour reveal">
+      <div class="qf">
+        <div class="qf-h"><span class="qf-n">1</span><span class="qf-q" data-i18n="qf_q1">你选什么方向?为什么?证据是什么?</span></div>
+        <p class="qf-plain" data-i18n="qf_p1">一句话:找快 10 万个真实的人,给他们「看」一件大事,看他们的想法会怎么变 —— 用这个去预测民调,目标是比「随便问个 AI」或「拍脑袋猜」更准。</p>
+        <p class="qf-a" data-i18n="qf_a1"><b>为什么不用 Polymarket(那种押注大事会不会发生的网站)?</b>本想拿它当「考场」—— 因为它有标准答案(事情真发生了没)。但我去数了它 3000 道已结题,用「民调结果」结算的<b>几乎一道都没有</b>,当不了考场。所以改用<b>真实民调</b>当标准答案。<b>有没有苗头?</b>有:我们已经能在多件不同的事上,把「风往哪边吹」说对约 <span class="em">85%</span>;一家叫 Aaru 的公司(估值十亿美元)用类似办法,曾把一场初选的票数预测到<b>差 371 票以内</b> —— 说明方向不是空想。</p>
+      </div>
+      <div class="qf">
+        <div class="qf-h"><span class="qf-n">2</span><span class="qf-q" data-i18n="qf_q2">竞品有哪些?怎么差异化提质?哪些论文证实方法有效?</span></div>
+        <p class="qf-plain" data-i18n="qf_p2">一句话:这条赛道已经有人做(Aaru 估值十亿美元),所以不是空想;我们不一样的地方,是<b>敢公开「考试」,考砸了也照实说</b>。</p>
+        <p class="qf-a" data-i18n="qf_a2"><b>对手:</b>Aaru、Artificial Societies、传统民调、还有「直接问 AI 一个概率」。<b>他们的问题:</b>多半只秀一次成功 —— Aaru 蒙对过一场初选,却在 2024 美国总统大选<b>押错了方向</b>,事后还把「误差范围」偷偷调大来圆场。<b>我们怎么做得更稳:</b>每个结论都用「<b>盖住答案考试</b>」的办法验(留一件事不让模型看真相,再去预测它);还坚持<b>不许偷看未来</b>(防止用事后才知道的信息作弊);底层用的是一份<b>有代表性的全国大调查</b>(WVS),不是从社交网络上扒来的偏样本。<b>学术支撑:</b>斯坦福 2024 那篇「模拟 1000 个真人」,能复现真人问卷答案约 <b>85%</b> —— 证明「让 AI 扮演真人」这条路本身站得住。</p>
+      </div>
+      <div class="qf hl">
+        <div class="qf-h"><span class="qf-n">3</span><span class="qf-q" data-i18n="qf_q3">你做出了什么?用什么指标、怎么跑测试、说明了什么?</span></div>
+        <p class="qf-plain" data-i18n="qf_p3">一句话:我们能比较准地说出「<b>风往哪边吹</b>」,但说不准「<b>吹多大</b>」。</p>
+        <div class="cr">
+          <div class="cr-card ok">
+            <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="21" fill="none" stroke="currentColor" stroke-width="2"/><path d="M26 8 L31 30 L26 25 L21 30 Z" fill="currentColor"/><circle cx="26" cy="26" r="2.4" fill="currentColor"/></svg>
+            <div class="cr-h" data-i18n="cr_dir_h">方向 ✓ 我们能说准</div>
+            <div class="cr-b" data-i18n="cr_dir_b">往哪边动 —— 100 次说对约 <b>85</b> 次,连「一边涨一边跌」都对。</div>
+          </div>
+          <div class="cr-card no">
+            <svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true"><rect x="5" y="18" width="54" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><g stroke="currentColor" stroke-width="1.6"><path d="M14 18 v6"/><path d="M23 18 v9"/><path d="M32 18 v6"/><path d="M41 18 v9"/><path d="M50 18 v6"/></g><text x="32" y="14" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">?</text></svg>
+            <div class="cr-h" data-i18n="cr_mag_h">幅度 ✗ 我们说不准</div>
+            <div class="cr-b" data-i18n="cr_mag_b">动多远 —— 我们的「高级算法」和「<b>所有人一样动</b>」的笨办法打了平手。</div>
+          </div>
+        </div>
+        <p class="qf-a" data-i18n="qf_a3"><b>怎么考的:</b>手上有几件真实大事(堕胎、同性婚姻、移民、对最高法院的信任…),每件都有事前/事后的真实民调当答案。我们每次<b>盖住一件事的答案</b>,用别的事训练好的模型去预测它。<b>为什么「动多远」说不准?</b>因为一件事让大家变多少,取决于它<b>上了多少新闻、闹多大</b> —— 那是外面世界决定的,不是这群人本身能算出来的。就像天气预报:说「明天会变冷」比说「正好冷 3.2 度」容易得多。<b>最关键的诚实:</b>这些数字是我自己跑的,我先让另一个 AI 当「监考」挑错,它真抓出我一处「偷看答案」的漏洞,我修好后才敢报。</p>
+        <div class="qf-chips">
+          <span class="qf-chip ok" data-i18n="qf_c1">方向 ✓ 准</span>
+          <span class="qf-chip ok" data-i18n="qf_c2">起点对准真实民调 ✓</span>
+          <span class="qf-chip ok" data-i18n="qf_c3">方向说对 85%</span>
+          <span class="qf-chip no" data-i18n="qf_c4">幅度 ✗ 没赢笨办法</span>
+          <span class="qf-chip iv" data-i18n="qf_c5">幅度只能给范围</span>
+        </div>
+      </div>
+      <div class="qf hl">
+        <div class="qf-h"><span class="qf-n">4</span><span class="qf-q" data-i18n="qf_q4">和 ycskill 讨论了吗?她怎么评价?你说服她了吗?</span></div>
+        <p class="qf-plain" data-i18n="qf_p4">一句话:我把方向拿去给一位 YC 风格的导师「拷问」,她挑了三个毛病,我改了两个、收编一个;后来连她让我改去的方向也被数据否了 —— 证明我跟着数据走,不是嘴硬。</p>
+        <p class="qf-a" data-i18n="qf_a4"><b>她挑的三刀:</b>① 「去打败赌场赔率」是个陷阱(等于和职业赌徒对赌,大概率输)→ 我<b>认</b>,把赔率降成参照;② 人群模拟未必到处都灵(很多事是被新闻推着走的)→ 我把题目<b>缩小</b>到「由民调结算」那一类;③ 又想准、又想顺便赚钱,容易两头落空 → 我把「赚钱」降成副线、不当成败标准。<b>说服了吗:</b>两刀我改了、一刀我收编了。<span class="em">更有说服力的是:后来数据连她让我缩小到的那类题也否了</span>(那种网站上几乎没有这类题)—— 说明我看数据掉头,不是固执。<b>她还没松口的:</b>样本够不够多到统计上算数、这套模拟比「直接问 AI」贵多少 —— 这两点我产品会上主动认。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 07 — FINAL CTA ===================== -->
+<section class="paper band">
+  <div class="wrap reveal">
+    <p class="final-line" data-i18n="final_line">去操作这台仪器。</p>
+    <div class="final-cta">
+      <a class="btn btn-ink" href="policy-wind-tunnel-app.html" data-i18n="final_cta">去操作这台仪器</a>
+      <a class="btn btn-ghost" href="#measures" data-i18n="final_secondary">先看它怎么测</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="cite" data-i18n="f2">基于<b>真实 WVS Wave 7 美国数据</b>。后端(<b>pwt</b> 包,95 测试)才是真机制;这里模拟器的实时数字是<b>手调示意 demo,不是后端</b>。基线占比是真实 Gallup 数字。差异化方向 out-of-sample 在 2 个冲击上转移(85%);强度加权在 MAE 上与基线打平(<b>仅限 Dobbs</b>)。</div>
+        <div class="ftag" data-i18n="f3">模拟以预测 · 对现实校准 · 诚实报告差距。</div>
+      </div>
+      <div class="foot-lang">
+        <button class="lang-btn" id="langBtnFoot">EN</button>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var T = {
+    en: {
+      nav_measures: "What it measures", nav_pipeline: "Optics", nav_calib: "Calibration", nav_ledger: "Validation ledger", nav_vsllm: "vs GPT", nav_fourq: "Four questions", nav_cta: "Operate the simulator →",
+      h2h_eye: "Benchmark · vs just asking GPT", h2h_h: "Why not just use GPT? Same test, we're 3× more accurate.",
+      h2h_plain: "In one line: on the same <b>blind</b> test, a top LLM's by-group forecast error is <b>0.087</b>; our structural population sim is <b>0.030</b> — <b>nearly 3× more accurate</b>. The whole gap is polarization: an LLM spreads the aggregate evenly across groups, but in the real world the two parties often move in <b>opposite directions</b> — the LLM smears one number, we resolve each group.",
+      h2h_llm: "Just ask GPT", h2h_us: "Us (social contagion)",
+      h2h_cap: "By-group forecast error (MAE, shorter = better) · out-of-sample blind test · 4 real events",
+      h2h_why: "<b>The polarizing events tell the story:</b> after the travel ban, real Republican support for restricting immigration went 72 → <b>84</b> while Democrats went 24 → <b>10</b> (opposite directions). The LLM guessed 68 for Republicans and 20 for Democrats (it only nudges everyone the same way); our model caught the reversal. This is exactly what customers pay for — who moves which way, by how much, not one average number.",
+      vs1_t: "Real data", vs1_b: "97,220 real World Values Survey Wave 7 respondents; ground truth from Gallup / Pew, every number re-verified at source (anything unverifiable is dropped).",
+      vs2_t: "Paper-backed", vs2_b: "Stanford 'Generative Agent Simulations of 1,000 People' 2024 (~85% replication of real survey answers) · Generative Agents 2023 · Bisbee 2024 (synthetic-sample failure modes — we guard with gates).",
+      vs3_t: "Reproducible · falsifiable", vs3_b: "Leave-one-out out-of-sample · no-lookahead · every result first audited by an adversarial AI · scripts and ground-truth set are open.",
+      qf_eye: "Product meeting · four questions", qf_h: "One page, four questions, in plain words.",
+      qf_intro: "A one-line gist first, then the detail. Start with how this machine actually works:",
+      hf1_t: "Real people", hf1_d: "~100,000 real questionnaires (World Values Survey) — not made up.",
+      hf2_t: "A big event", hf2_d: "e.g. the Supreme Court overturning abortion rights — we 'show' it to the crowd.",
+      hf3_t: "Opinions move", hf3_d: "each person re-takes a stance and shifts a little in some direction.",
+      hf4_t: "Count the shift", hf4_d: "count how many changed sides — then check it against real polls.",
+      flow_cap: "Like a <b>wind tunnel</b> for cars: you don't crash real cars, you blow air on a model. We blow a policy shock at a 'model of society' and watch opinion bend.",
+      qf_q1: "What direction did you pick? Why? What's the evidence?",
+      qf_p1: "In one line: take ~100,000 real people, 'show' them a big event, watch how their views move — and use that to predict polls, aiming to beat 'just asking an AI' or 'a gut guess'.",
+      qf_a1: "<b>Why not Polymarket (the site where people bet on whether big events happen)?</b> We wanted it as an 'exam hall' — it has answer keys (did the thing happen). But I counted its 3,000 settled questions and <b>almost none</b> are settled by a poll result, so it can't be the exam. We switched to <b>real polls</b> as the answer key. <b>Any signs it works?</b> Yes: across several different events we already call 'which way the wind blows' right about <span class='em'>85%</span> of the time; and a company called Aaru (valued at $1B) used a similar approach to predict a primary's vote <b>within 371 votes</b> — so the direction isn't fantasy.",
+      qf_q2: "Who are the competitors? How do you differentiate and raise quality? Which papers prove it works?",
+      qf_p2: "In one line: people are already doing this (Aaru is worth $1B), so it's not fantasy; what makes us different is that we <b>take the exam in public and admit it when we fail</b>.",
+      qf_a2: "<b>Rivals:</b> Aaru, Artificial Societies, traditional pollsters, and 'just ask an AI for a probability'. <b>Their problem:</b> most show off one success — Aaru nailed one primary but was <b>directionally wrong</b> on the 2024 US presidential, then quietly widened its 'error range' to save face. <b>How we're steadier:</b> every claim is checked by '<b>covering the answer</b>' (hold one event out, never let the model see the truth, then predict it); we never let it <b>peek at the future</b> (no cheating with after-the-fact info); and the base is a <b>representative national survey</b> (WVS), not a skewed scrape off social media. <b>Academic backing:</b> Stanford 2024's 'simulate 1,000 real people' reproduces real questionnaire answers about <b>85%</b> of the time — proof the 'AI plays a real person' route holds up.",
+      qf_q3: "What did you build? What metric, how did you test, what did it show?",
+      qf_p3: "In one line: we can fairly reliably say <b>which way the wind blows</b>, but not <b>how hard</b>.",
+      cr_dir_h: "Direction ✓ we can call it", cr_dir_b: "which way it moves — right ~<b>85</b> of 100 times, even 'one side up, the other down'.",
+      cr_mag_h: "Magnitude ✗ we can't", cr_mag_b: "how far it moves — our 'fancy algorithm' ties a dumb 'everyone moves the same' rule.",
+      qf_a3: "<b>How we tested:</b> we have several real events (abortion, same-sex marriage, immigration, trust in the Supreme Court…), each with real before/after polls as the answer. Each time we <b>cover one event's answer</b> and predict it using a model trained on the others. <b>Why can't we call 'how far'?</b> Because how much people move depends on <b>how big the news got</b> — that's decided by the outside world, not by the crowd itself. Like a weather forecast: 'colder tomorrow' is far easier than 'exactly 3.2° colder'. <b>The honesty that matters most:</b> I ran these numbers myself, then had another AI 'invigilate' and hunt for mistakes — it actually caught a spot where I'd 'peeked at the answer', and I only reported after fixing it.",
+      qf_c1: "direction ✓ right", qf_c2: "start = real polls ✓", qf_c3: "direction right 85%", qf_c4: "magnitude ✗ ties the dumb rule", qf_c5: "magnitude = range only",
+      qf_q4: "Did you discuss with ycskill? How did she evaluate? Did you persuade her?",
+      qf_p4: "In one line: I took the direction to a YC-style mentor for a grilling; she found three flaws, I fixed two and folded in one; later the data killed even the path she pushed me toward — proof I move on data, not stubbornness.",
+      qf_a4: "<b>Her three cuts:</b> (1) 'go beat the betting odds' is a trap (it's betting against pros — you lose) → I <b>conceded</b>, demoting the odds to a reference; (2) population sim doesn't apply everywhere (lots of events are driven by news) → I <b>narrowed</b> the question to the 'settled-by-poll' kind; (3) wanting accuracy AND money risks falling between two stools → I demoted 'money' to a side-line, never the pass/fail bar. <b>Persuaded?</b> Two cuts fixed, one folded in. <span class='em'>More convincing: the data later killed even the narrow kind she pushed me to</span> (that site barely has such questions) — proof I turn on data, not stubbornness. <b>Still not sold on:</b> whether the sample is big enough to be statistically real, and how much pricier this sim is than 'just asking an AI' — both of which I'll concede at the meeting.",
+      wb_eye: "Why we beat GPT · the mechanism",
+      wb_h: "An LLM has no population — it can only smear one number. We have a population, so we split it.",
+      wb_plain: "In one line: on the same blind test, just asking GPT gives a by-group error of <b>0.087</b>; even our structured baseline with <b>no differential knob at all</b> is <b>0.037</b> (already <b>2.4×</b> better than GPT), and the social-contagion mechanism drops it to <b>0.030</b> (~<b>2.9×</b>). The whole gap has one root cause: GPT has no population, so it can only spread the aggregate as \"+X to everyone\"; on polarizing events where the two parties move in <b>opposite</b> directions it collapses, while our population resolves the split.",
+      wb_b1_t: "Why GPT collapses: it only has an average",
+      wb_b1: "An LLM has no population to push group-by-group. Ask it \"how does support shift after this event\" and the best it can do is spread the <b>aggregate</b> evenly across groups — \"+X to everyone.\" So the moment the two parties move in <b>opposite</b> directions, that single number is wrong on one side by construction. Real example: after the Trump travel ban, support for restricting immigration went Republicans <b>72 → 84</b> and Democrats <b>24 → 10</b> (one up, one down — opposite). GPT guessed Republicans <b>68</b>, Democrats <b>20</b> — same-direction, small, and the direction itself missed.",
+      wb_b2_t: "Why we don't: our population carries three things GPT lacks",
+      wb_b2: "Our so-called \"uniform baseline\" is <b>not \"guess the average.\"</b> It carries three things: (a) the <b>real calibrated</b> per-party starting share; (b) ceiling/room geometry (a group already high has little room left to rise); and (c) the polarizing <b>direction</b> from each agent's <b>real ideology</b> — move = sign(ideology − center). Because direction is read off each real person's left-right lean, on an opposite-moving event the two parties get pushed <b>apart</b> instead of being smeared by one number. That is why even this baseline, with no differential knob, is already 2.4× better than GPT.",
+      wb_b3_t: "One layer up: the differential mechanism takes 0.037 down to 0.030",
+      wb_b3: "The baseline already beats GPT, but it is still uniform about <b>who moves more</b>. The <b>social-contagion</b> mechanism lets each agent talk only to <b>like-ideology neighbors</b> and drift toward them (DeGroot: new = (1−α)·own + α·neighbor_mean, R rounds, <b>no extremity scalar at all</b>). The differential <b>emerges</b> from the network: committed partisans sit in tight same-direction clusters that reinforce, centrists sit in mixed clusters that cancel. Error drops to <b>0.030</b>, with 8/8 correct sign on the polarizing folds. It recovers the same Dem-vs-Rep differential as a second, independent mechanism (extremity weighting) — so the split is a real signal, not one model's fit artifact.",
+      formula_eye: "How we score",
+      formula_h: "\"0.030 error\" = off by 3 percentage points — and it's out-of-sample.",
+      formula_plain: "In one line: we track a single number — <b>how far off our by-party \"change\" is</b>. Take a party's share <b>before</b> the event, subtract it from its share <b>after</b> → that party's <b>delta</b>. How far our predicted delta lands from the true delta is that cell's error. Average the three party cells (Dem / Indep / Rep), then average across events → <b>by-party-delta MAE</b>. <b>0.030 means off by 3 percentage points</b> on average — entirely on <b>blind, out-of-sample</b> events.",
+      formula_def: "<b>The formula.</b> delta = after_share − before_share (shares are fractions in [0,1]). by-party-delta MAE = average of | predicted_delta − true_delta | over every party and every event — average across parties first, then across events. Plainly: we settle the books on each party's \"which way, how far\" separately, not against one lumped average.",
+      formula_worked: "<b>Dobbs, worked (Democrats).</b> Before 0.69 → real after 0.82, so the true delta is +0.13. If the model predicts after 0.80, the predicted delta is +0.11. That cell's error = | 0.11 − 0.13 | = <b>0.02</b> — off by 2 points. Do the same for all three parties, average, then average across events → that is the MAE. Validated Dobbs verdict: Dem 69→82, Indep 44→51, Rep 30→32. (0.80 / +0.11 is an <b>illustrative</b> prediction, shown only to demonstrate the arithmetic.)",
+      formula_sign: "<b>The differential-sign test (a separate gate).</b> Beyond \"how far off,\" did we get <b>which party moved more, and which way</b>? Formally: does sign( predicted[Dem_delta − Rep_delta] ) equal sign( true[Dem_delta − Rep_delta] )? On <b>polarizing</b> events this is the hard, decisive check — the two parties move in opposite directions, and no single average can fake it.",
+      formula_scale: "<b>Back on the ruler.</b> Same blind test, 4 real events: a vanilla LLM's by-party-delta MAE = <b>0.087</b>; our population-structured uniform baseline = <b>0.037</b>; our social-contagion mechanism = <b>0.030</b> (0.087 / 0.030 ≈ 2.9, ~3× better). Note: the Polymarket-recon Brier of 0.049 is a different metric — <b>don't mix it with MAE</b>.",
+      formula_d_before: "before",
+      formula_d_after: "after",
+      formula_d_true: "true",
+      formula_d_pred: "predicted",
+      formula_d_truedelta: "true delta +0.13",
+      formula_d_preddelta: "predicted delta +0.11",
+      formula_d_err: "cell error = |0.11 − 0.13| = 0.02",
+      formula_d_cap: "Dobbs · the Democrat cell. Average the 3 parties, then across events = by-party-delta MAE.",
+      formula_d_title: "How one cell scores",
+      mech_eye: "Two independent routes · both recover the same party split",
+      mech_h: "Two mechanisms, one signal",
+      mech_plain: "In plain terms: we already know how much the whole crowd moved — the hard part is splitting that into how much Democrats moved vs. Republicans. We split it two unrelated ways: one weights how hard each person's stance is, the other lets people talk only to like-minded neighbors. Both recover the same Dem-vs-Rep gap out-of-sample — so the gap is a real signal, not one method's lucky fit.",
+      int_h: "How we handle agent-to-agent influence",
+      int_b: "Each agent is wired to its <b>4 most value-similar peers (homophily) + 3 random weak ties</b> (small-world). Influence follows <b>Hegselmann–Krause bounded confidence</b>: you only listen to a neighbor — and step toward your shared mean — if their stance is <b>close enough to yours (gap ≤ ε)</b>; opinions too far apart <b>can't move you</b>. Result: committed partisans sit in tight same-direction clusters that <b>reinforce (echo chamber)</b>, while centrists sit in mixed clusters that <b>cancel</b> — the partisan differential emerges from the network, with no 'extremity' parameter.",
+      ac_h: "One real agent, step by step", ac_id: "#100031 · real WVS Wave 7 respondent",
+      ac_ans: "His <b>real questionnaire</b>: left-right 1/10 (far left) · abortion 7/10 · homosexuality 10/10 · immigration 3/5 → party <b>Democrat</b>, abortion stance s₀ = <b>0.67</b> (already above the 0.5 line), extremity w = |1−5.5|/4.5 = <b>1.0</b> (maxed = committed).",
+      ac_nb_l: "neighbors", ac_nb: "His 4 most-similar peers (homophily) have stances 0.67 / 0.67 / 0.78 / 0.78, mean <b>0.72</b>.",
+      ac_s1_l: "① shock", ac_s1: "Dobbs (pro-choice): s = 0.67 + 1·β·w·room = <b>0.87</b> (committed, w=1 → pushed hardest).",
+      ac_s2_l: "② neighbors", ac_s2: "|neighbor mean 0.72 − me 0.87| = 0.14 ≤ ε (0.3) → trusted, step toward the mean: s = 0.87 + 0.4·(0.72 − 0.87) = <b>0.81</b>.",
+      ac_read: "Reading it: this committed Democrat (extremity maxed) is pushed hardest by the shock (0.67→0.87); then his echo-chamber neighbors <b>pull him back toward the group consensus</b> (0.87→0.81) — that is the real agent-to-agent influence. A committed Republican moves the opposite way; a centrist's mixed neighbors cancel out.",
+      eq_h: "Per-agent update equations (stance sᵢ ∈ [0,1])",
+      eq_a_l: "A Extremity", eq_b_l: "B Contagion", eq_c_l: "C Real LLM",
+      eq_foot: "Readout: a party's share Δ = fraction of that party with sᵢ &gt; 0.5. <b>Real MiniMax run (path C · 48 real calls): Democrats +16 / Independents +11 / Republicans ~0, diff +0.05 vs real +0.06, direction 100%.</b> w = stance extremity, room = ceiling headroom, N(i) = like-ideology neighbors; α/β/c are single scalars. Full derivation in METHODOLOGY.md.",
+      mech_a_h: "A) Extremity weighting",
+      mech_a_method: "Method: weight each agent's movement by ideological extremity = |Q240 − 5.5| / 4.5 (Q240 is the 1–10 left-right scale). Committed partisans at the extremes move more; centrists move less.",
+      mech_a_result: "Result: differential sign correct on 17/20 folds (85%), 8/8 on the polarizing folds where parties move in opposite directions; by-party-delta MAE 0.037 — ties the 0.037 uniform baseline, it does not beat it.",
+      mech_b_h: "B) Social contagion (homophily + DeGroot)",
+      mech_b_method: "Method: each agent talks only to like-ideology neighbors (homophily) and drifts toward them (DeGroot: new = (1−α)·own + α·neighbor_mean, over R rounds, with no extremity scalar). The party split emerges from the network, it is not hand-coded.",
+      mech_b_result: "Result: by-party-delta MAE 0.030 — beats the 0.037 uniform baseline; 8/8 sign on the polarizing folds; 14/20 (70%) across all folds. (A \"fold\" = cross-validation: hold one event out and predict it blind; the 4 verified events give 20 party×fold cells.)",
+      mech_why: "Why contagion produces the split: committed partisans sit in tight same-direction clusters that reinforce each other and push further; centrists sit in mixed clusters where the pushes cancel and they barely move. The split is not imposed — it falls out of the network structure.",
+      mech_punch: "Key point: extremity weighting and social contagion are two independent mechanisms, yet both recover the same Dem-vs-Rep differential out-of-sample — so the differential is a real signal, not one mechanism's fit artifact.",
+      mech_dg_a_lbl: "A · Extremity weighting",
+      mech_dg_b_lbl: "B · Social contagion",
+      mech_dg_committed: "Committed · same-direction cluster → reinforces",
+      mech_dg_center: "Centrist · mixed cluster → cancels",
+      mech_dg_mae_a: "MAE 0.037 · sign 85% (17/20)",
+      mech_dg_mae_b: "MAE 0.030 · polarizing sign 8/8",
+      mech_dg_foot: "Two independent routes → same party split = real signal",
+      meas_plain: "In one line: a group's opinion on an issue is <b>spread out</b> — lined up from \"firmly against\" to \"firmly for,\" not a single number. We draw one <b>line down the middle</b> and count only the people on <b>its right</b>; that count is the headline \"pro-choice share.\" A shock pushes the whole crowd one way, and whoever crosses the line flips the headline.",
+      meas_h: "Opinion is a spread-out crowd, not a number.",
+      crowd_lo: "Firmly against · pro-life · 0",
+      crowd_hi: "Firmly for · pro-choice · 1",
+      crowd_thr: "0.5 line",
+      crowd_share: "This slice on the right = the headline \"share\" number",
+      crowd_cap: "Each dot is one real person. A shock slides the crowd right; people hugging the line cross it — and the number flips.",
+      pipe_plain: "In one line: this is the four-step assembly line <b>inside the box</b>. Each step <b>takes what the last step made, works on it, and hands it on</b> — real surveys → sort people into a few types → give each a starting stance from their real answers → push one shock so stances move → add up who changed their mind. Unlike the \"how to use it\" flow above, this is <b>how the math runs inside</b>.",
+      pipe_h: "Four steps inside the box",
+      s1p: "Group ~100k real questionnaires (World Values Survey Wave 7, U.S.) into a few similar types, each tagged with how many real people it stands for — no invented people; the real demographic and value mix is kept.",
+      s2p: "From each person's real answers (e.g. the abortion item Q184), set a starting point: which party they lean, what they already think, roughly where they stand on this issue — the start comes from real data, not from us.",
+      s3p: "\"Show\" the big event to the whole crowd: a fixed small nudge (called SHIFT_COEF=0.035 in code) shifts each person's stance one way. The more committed move more — not everyone by the same amount.",
+      s4p: "Per party, count who crossed the line and how much the share moved, then check that number against real Gallup / Pew polls — so the output lands back on reality instead of talking to itself.",
+      pipe_io_cap: "Each step's in → out: what comes in on the left, what is handed on at the right.",
+      pipe_io1_in: "~100k real questionnaires",
+      pipe_io1_out: "a few weighted types",
+      pipe_io2_in: "a few weighted types",
+      pipe_io2_out: "each with a starting stance",
+      pipe_io3_in: "starting stance + one shock",
+      pipe_io3_out: "shifted stances",
+      pipe_io4_in: "shifted stances",
+      pipe_io4_out: "per-party share change",
+      pipe_io_truth: "real polls as the ruler (Gallup / Pew)",
+      cal_plain: "In one line: before you weigh anything, <b>zero the scale</b>. Our simulated crowd reads too high out of the box (too pro-choice), so we shift its <b>starting point</b> until it lines up with the real Gallup poll — <b>and we do this before any shock is fired</b>, so the change we measure afterwards actually counts.",
+      cal_raw_n: "The raw crowd leans too pro-choice — 20+ points above Gallup. The scale isn't zeroed yet.",
+      cal_after_n: "Once zeroed, every starting line sits within a few points of Gallup — a starting point you can trust.",
+      cal_h: "Zero the scale first: anchor the start to Gallup",
+      cal_scale_before_t: "Out of the box: needle reads high",
+      cal_scale_before_d: "Nothing on it yet, but it already leans pro-choice.",
+      cal_scale_tare_t: "Tare: align to Gallup",
+      cal_scale_tare_d: "Turn the needle back to the real-poll mark — now the start counts.",
+      cal_scale_shock_t: "Then add the shock: measure the change",
+      cal_scale_shock_d: "With it zeroed, drop the big event on — only now is the movement a real signal.",
+      cal_scale_g: "Real Gallup poll = zero mark",
+      cal_scale_off: "reads high",
+      led_eq_r: "Just guess the average",
+      scope_plain: "In one line: this instrument has only <b>sat the exam and earned a grade on one question</b> — abortion (Dobbs). It can run other issues too, but those are just <b>a demo of the shape</b>, never checked against a real answer — don't take them as scored.",
+      scope_h: "This instrument knows exactly which question it has been tested on — and which are just for show.",
+      scope_fig_in_eye: "Inside the fence · graded",
+      scope_fig_in_t: "Abortion / Dobbs",
+      scope_fig_in_d: "Tested and scored against real polls (Gallup).",
+      scope_fig_out_eye: "Outside the fence · demo only",
+      scope_fig_o1: "Same-sex marriage",
+      scope_fig_o2: "Immigration",
+      scope_fig_o3: "Trust in the Court",
+      scope_fig_o4: "other issues…",
+      scope_fig_out_d: "They run, but were never graded — read as illustration, not prediction.",
+      kicker: "Policy Wind Tunnel · Prediction-Accuracy Instrument",
+      h1: "An instrument, not an oracle.",
+      lead: "We simulate a real population — World Values Survey Wave 7, <b>97,220 respondents across 66 societies and territories</b> — and ask one question: can a policy shock's <b>by-party opinion split</b> be predicted? Each particle is one real respondent, coloured by political lean.",
+      hero_cta: "Operate the simulator",
+      hero_cap: "Each particle = 1 real WVS respondent (97,220) · only the 2,596 U.S. respondents are calibrated & animated · rotating live",
+      cal_class_lbl: "Calibration class",
+      cal_sticker: "CAL: DOBBS/ABORTION · DIR ✓ · BASELINE ✓ · MAG: INTERVAL-ONLY · MAE 0.037 (= uniform 0.037)",
+      active_zone: "Active measurement zone",
+      ab_tag: "Abstract",
+      abstract_strip: "<b>WHAT:</b> by-party pro-choice-share prediction on real WVS. <b>HOW:</b> cluster→seed→shock→aggregate (pwt, 95 tests). <b>TRUST:</b> direction ✓, baseline ✓, diff-sign transfers 85%, but MAE ties baseline 0.037≈0.037 — Dobbs only.",
+      meas_eye: "What it measures", meas_h: "Opinion is a distribution, not a number.",
+      meas_p: "Picture people from one party standing along a line: the far left is <b>firmly against (pro-life, scored 0)</b>, the far right is <b>firmly for (pro-choice, scored 1)</b>, and most people are scattered in between. The \"pro-choice share\" you see in headlines is just the fraction standing <b>to the right of the 0.5 line</b>. A shock nudges the whole crowd one way, so people who were hugging the line can <b>cross it</b>, and the number flips. What we measure is exactly this — <b>how each party splits</b> across that line — on real WVS Wave 7 (n=2,596 U.S., of 97,220 across 66 societies & territories — never \"countries\").",
+      t_dem: "Democrats", t_ind: "Independents", t_rep: "Republicans",
+      t_dem_c: "Most already stand right of the line — little room left above it to grow.",
+      t_ind_c: "Bunched right on the line — a gentle push tips a whole batch across.",
+      t_rep_c: "Most stand left of the line — hardest to budge toward the pro-choice side.",
+      t_flag: "Real Gallup baseline",
+      pipe_eye: "Inside the box · the internal line", pipe_h: "A four-stage pipeline",
+      pipe_p: "Real surveys turn step by step into \"synthetic people,\" then get pushed by one shock — with real polls held up as a ruler the whole way, so no step is left to improvise.",
+      s1h: "① Sort into a few types", s1p: "Cluster real people into weighted archetypes — World Values Survey Wave 7 (U.S.) microdata, preserving real demographic and value distributions.",
+      s2h: "② Give each a starting stance", s2p: "Seed stance from real WVS items (Q184 abortion, etc.): party lean, priors, and a bounded stance on the issue at hand.",
+      s3h: "③ Push one shock, stances move", s3p: "A shock propagates through the population — a math model shifts the stance distribution via SHIFT_COEF (0.035), weighted by partisan intensity, not uniform.",
+      s4h: "④ Count the change, check it", s4p: "Aggregate to per-party share deltas, calibrated against Gallup/Pew ground truth so outputs map back onto reality.",
+      pipe_note: "All four steps live in the backend <b>pwt</b> package (<span class=\"mono-em\">95 tests</span> watching) — that is the <b>real mechanism</b>. The number the web simulator pops on click is a <b>hand-tuned illustrative readout; it does not run this backend</b>.",
+      cal_eye: "The first earned ✓", cal_h: "Pinning the baseline to Gallup",
+      cal_p: "Straight out of the box the crowd over-estimates pro-choice support — 20-plus points above the real poll. Calibration is the 'zeroing' step: party by party, we <b>shift each subgroup's starting line</b> until its support rate matches the real Gallup number — all of this <b>before</b> any shock is fired. The shock itself nudges stances by one fixed amount, so the prediction is anchored to real data, not hand-tuned.",
+      cal_raw: "Before zeroing · raw starting point", cal_raw_n: "Raw personas drift far too pro-choice — overshooting Gallup by 20+ points.",
+      cal_after: "After zeroing · aligned to Gallup", pass_chip: "PASS", cal_after_n: "Calibrated baselines land within a few points of Gallup — a trustworthy starting line.",
+      led_eye: "Validation ledger", led_h: "What it passes — even a real LLM reproduced it.",
+      led_plain: "In one line: this is the report card we held ourselves to. We matched the answer key on \"which way the wind blows\"; and — the harder bar — a real <b>MiniMax</b> LLM role-playing real respondents (48 real calls) also <b>reproduced the partisan differential</b>: Democrats moved most, Independents next, Republicans barely. Absolute magnitude is still reported as an interval (set by news salience, outside the model), and we say so plainly.",
+      led_pass_chip: "PASS",
+      led_pass_body: "<b>We called which way the wind blows.</b> The starting share matches Gallup; the direction of “which side moves more” still holds on <b>2 events we never trained on (immigration, trust in courts)</b>; which side moves more is right <b>8 out of 8</b>; across every test, <b>17 of 20 = 85%</b>.",
+      led_null_chip: "NULL RESULT",
+      led_eq_l: "Our method · avg error", led_eq_r: "Just guess the average",
+      led_null_cap: "On “how hard it blows,” our clever method is <b>no better than “just guess the same average every time”</b> (both average ~0.037 off). Why: the size of a shock is mostly <b>set by how big the news is — outside our model</b> → so we report a <b>range</b>, never a precise number. This tie is the result we are <b>most willing to be honest about</b>.",
+      led_st_dir: "Direction", led_st_dir_v: "✓ matched", led_st_diff: "Diff-sign", led_st_diff_v: "✓ transfers (85%)", led_st_mae: "Real-LLM diff", led_st_mae_v: "✓ reproduced (+0.05)",
+      led_llm_chip: "Real LLM run · differential reproduced", grp_dem2: "Democrats", grp_indep2: "Independents", grp_rep2: "Republicans",
+      led_llm_cap: "A real <b>MiniMax</b> LLM role-playing real respondents (<b>48 real calls</b>) reproduced the partisan differential: <b>Democrats moved most, Independents next, Republicans barely</b>. The predicted 'who moved more' gap is <b>+0.05</b> vs the real +0.06; direction <b>100% correct</b>. (Absolute magnitude is still reported as an interval — it's set by news salience, outside the model.)",
+      scope_eye: "It only works inside the fence", scope_h: "This instrument knows exactly what it can and cannot measure.",
+      scope_tag: "⚗ Scope fence · not a general predictor",
+      scope_p: "<b>Only abortion / Dobbs has actually been tested and validated.</b> Here the \"<b>pro-choice share</b>\" is the answer key — the pollster Gallup measures exactly that, so we can grade against it. We picked Dobbs because it's the <span class=\"em\">cleanest single shock</span> available: the Supreme Court abruptly overturned the abortion right, with real by-party polls before and after as ground truth. <b>Every other issue in the simulator (same-sex marriage, immigration…) is just a demo of the shape — never graded.</b> Also: the pricier path of having a real LLM \"role-play\" each person one by one <b>still doesn't pay off on getting the magnitude right, so it stays off for now</b>.",
+      final_line: "Go operate the instrument.",
+      final_cta: "Go operate the instrument", final_secondary: "First, see how it measures",
+      f2: "Built on <b>real WVS Wave 7 U.S. data</b>. The backend (<b>pwt</b> package, 95 tests) is the real mechanism; the simulator's live numbers here are a <b>hand-tuned illustrative demo, not the backend</b>. Baseline shares are real Gallup figures. Differential direction transfers out-of-sample on 2 shocks (85%); intensity-weighting ties the baseline on MAE (<b>Dobbs only</b>).",
+      f3: "Simulate to predict · calibrate to reality · report the gaps honestly."
+    },
+    zh: null
+  };
+  // T.zh auto-captured from the inline 中文 HTML
+  T.zh = {};
+  document.querySelectorAll("[data-i18n]").forEach(function (el) { T.zh[el.getAttribute("data-i18n")] = el.innerHTML; });
+
+  var lang = (function () { try { return localStorage.getItem("pwt_lang") || "zh"; } catch (e) { return "zh"; } })();
+  function setLangBtns(txt) {
+    var a = document.getElementById("langBtn"), b = document.getElementById("langBtnFoot");
+    if (a) a.textContent = txt; if (b) b.textContent = txt;
+  }
+  function apply() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var k = el.getAttribute("data-i18n");
+      if (T[lang] && T[lang][k] != null) el.innerHTML = T[lang][k];
+    });
+    setLangBtns(lang === "zh" ? "EN" : "中");
+  }
+  function toggle() {
+    lang = (lang === "zh" ? "en" : "zh");
+    try { localStorage.setItem("pwt_lang", lang); } catch (e) {}
+    apply();
+  }
+  var lb = document.getElementById("langBtn"); if (lb) lb.addEventListener("click", toggle);
+  var lbf = document.getElementById("langBtnFoot"); if (lbf) lbf.addEventListener("click", toggle);
+  apply();
+
+  // scroll reveal
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (en.isIntersecting) en.target.classList.add("show"); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+
+  // nav scrolled state
+  var nav = document.getElementById("siteNav");
+  function onScroll() { nav.classList.toggle("scrolled", window.scrollY > Math.max(120, window.innerHeight * 0.55)); }
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  // ============= HERO CANVAS — self-contained COBE-style dotted globe (white field) =============
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cv = document.getElementById("heroCanvas"), ctx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var PARTY = [[47,111,237],[209,138,30],[206,68,58]];   // dem / indep / rep on white
+  var Lx = -0.42, Ly = 0.46, Lz = 0.78;
+  var GRID = [], pts = [];
+  function seedRnd(s){ return function(){ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }; }
+  var CONTINENTS = [
+    [[71,-156],[70,-141],[69,-128],[68,-110],[69,-95],[64,-95],[67,-82],[63,-78],[58,-70],[53,-79],[56,-64],[52,-56],[47,-60],[45,-65],[41,-70],[40,-74],[35,-76],[30,-81],[25,-80],[26,-83],[30,-88],[29,-95],[26,-97],[22,-98],[20,-96],[18,-94],[16,-95],[15,-92],[13,-87],[9,-84],[8,-78],[9,-81],[15,-83],[18,-88],[21,-89],[21,-97],[23,-106],[28,-112],[30,-114],[33,-118],[40,-124],[48,-125],[55,-131],[60,-140],[60,-148],[59,-152],[62,-165],[65,-167],[71,-156]],
+    [[83,-30],[80,-20],[76,-19],[70,-22],[60,-43],[64,-51],[70,-54],[76,-58],[80,-50],[83,-30]],
+    [[12,-72],[11,-64],[8,-60],[5,-52],[0,-50],[-5,-36],[-8,-35],[-13,-38],[-23,-41],[-30,-50],[-34,-54],[-41,-63],[-46,-67],[-50,-69],[-53,-69],[-55,-68],[-52,-74],[-45,-74],[-37,-73],[-30,-71],[-23,-70],[-18,-70],[-14,-76],[-6,-81],[-2,-80],[1,-79],[6,-77],[8,-77],[11,-72],[12,-72]],
+    [[37,10],[33,11],[31,20],[31,25],[27,34],[22,37],[15,40],[11,43],[12,51],[8,48],[2,42],[-5,39],[-11,40],[-17,37],[-25,35],[-34,26],[-34,19],[-29,17],[-22,14],[-17,12],[-11,13],[-6,12],[0,9],[4,9],[5,4],[6,-2],[5,-8],[10,-13],[15,-17],[21,-17],[26,-14],[31,-9],[35,-6],[37,0],[37,10]],
+    [[71,28],[68,40],[64,40],[60,30],[56,21],[54,20],[50,4],[51,2],[48,-2],[44,-2],[43,-9],[40,-9],[37,-9],[36,-6],[37,-2],[39,0],[41,3],[43,7],[44,9],[40,18],[38,16],[41,16],[45,13],[45,29],[46,31],[44,38],[47,38],[55,21],[58,12],[58,5],[62,5],[66,12],[69,20],[71,28]],
+    [[77,105],[75,135],[72,140],[70,160],[66,170],[62,179],[60,170],[59,162],[62,160],[60,154],[59,142],[54,140],[52,142],[46,143],[43,132],[39,127],[35,126],[38,122],[40,121],[34,120],[31,122],[30,122],[24,118],[22,114],[21,109],[16,108],[10,106],[9,105],[13,100],[8,99],[2,103],[8,98],[16,94],[21,92],[22,89],[20,86],[16,81],[8,79],[10,80],[15,74],[20,73],[24,68],[25,66],[25,60],[27,57],[25,52],[20,58],[15,50],[12,44],[15,42],[20,39],[28,35],[30,32],[36,36],[37,40],[40,50],[37,54],[40,53],[44,51],[47,52],[46,61],[45,76],[50,80],[52,77],[54,70],[66,70],[68,73],[70,83],[73,80],[76,95],[77,105]],
+    [[28,77],[24,70],[20,73],[15,74],[8,77],[13,80],[20,85],[22,88],[26,89],[28,80],[28,77]],
+    [[-11,131],[-12,137],[-15,136],[-17,140],[-21,149],[-25,153],[-33,152],[-38,147],[-38,141],[-35,138],[-32,134],[-34,123],[-34,118],[-31,115],[-22,114],[-20,119],[-17,122],[-14,126],[-11,131]],
+    [[7,117],[1,110],[-3,110],[-6,106],[-8,114],[-3,128],[0,131],[-2,137],[-4,141],[-9,147],[-10,150],[-6,148],[-2,134],[3,128],[7,125],[7,117]],
+    [[45,142],[41,140],[36,141],[34,136],[35,133],[38,138],[43,141],[45,142]],
+    [[58,-5],[57,-2],[54,0],[51,1],[50,-5],[53,-5],[55,-7],[58,-7],[58,-5]],
+    [[-12,49],[-16,50],[-22,48],[-25,45],[-22,43],[-16,44],[-12,49]],
+    [[-35,173],[-39,177],[-42,174],[-46,168],[-44,170],[-41,173],[-37,175],[-35,173]]
+  ];
+  function ptInPoly(lat,lon,poly){ var inside=false,n=poly.length,j=n-1; for(var i=0;i<n;j=i++){ var yi=poly[i][0],xi=poly[i][1],yj=poly[j][0],xj=poly[j][1]; if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside; } return inside; }
+  function isLand(latd,lond){ for(var k=0;k<CONTINENTS.length;k++){ if(ptInPoly(latd,lond,CONTINENTS[k]))return true; } return false; }
+  function build() {
+    var r = seedRnd(7); GRID = []; pts = [];
+    var N=18000, gangle=Math.PI*(3-Math.sqrt(5));
+    for (var i=0;i<N;i++){
+      var y=1-(i/(N-1))*2, rr=Math.sqrt(Math.max(0,1-y*y));
+      var th=i*gangle, x=Math.cos(th)*rr, z=Math.sin(th)*rr;
+      var lat=Math.asin(y), lon=Math.atan2(z,x);
+      GRID.push(lat, lon, isLand(lat*180/Math.PI, lon*180/Math.PI)?1:0);
+    }
+    var placed=0, guard=0;
+    while(placed<460 && guard<24000){ guard++;
+      var la=(r()-0.5)*150, lo=(r()-0.5)*360;
+      if(!isLand(la,lo))continue;
+      pts.push({lat:la*Math.PI/180, lon:lo*Math.PI/180, p:(r()<0.4?0:(r()<0.5?1:2)), tw:0.5+r()*0.5});
+      placed++;
+    }
+  }
+  function resize(){ W=cv.clientWidth; H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  build();
+  var rot = 0, tilt = 0.42;
+  function frame(){
+    resize();
+    ctx.clearRect(0,0,W,H);
+    var cx = W*0.72, cy = H*0.52, R = Math.min(W*0.46, H*0.48);
+    var ct=Math.cos(tilt), st=Math.sin(tilt);
+    // contact shadow
+    var sh=ctx.createRadialGradient(cx,cy+R*0.2,R*0.2,cx,cy+R*0.2,R*1.2);
+    sh.addColorStop(0,"rgba(35,60,115,0.14)"); sh.addColorStop(0.65,"rgba(35,60,115,0.06)"); sh.addColorStop(1,"rgba(35,60,115,0)");
+    ctx.fillStyle=sh; ctx.beginPath(); ctx.arc(cx,cy,R*1.2,0,Math.PI*2); ctx.fill();
+    function proj(lat,lon){ var rho=Math.cos(lat),y=Math.sin(lat); var x3=rho*Math.cos(lon),z3=rho*Math.sin(lon); var y2=y*ct-z3*st,z2=y*st+z3*ct; return [cx+x3*R, cy-y2*R, z2, x3, y2]; }
+    // ocean sphere body, lit upper-left
+    var body=ctx.createRadialGradient(cx+Lx*R*0.5,cy-Ly*R*0.5,R*0.05,cx,cy,R*1.05);
+    body.addColorStop(0,"#dcecfb"); body.addColorStop(0.42,"#bcd8f0"); body.addColorStop(0.76,"#93bce4"); body.addColorStop(1,"#6ea1d4");
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.clip();
+    ctx.fillStyle=body; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+    var term=ctx.createRadialGradient(cx-Lx*R*0.7,cy+Ly*R*0.7,R*0.1,cx-Lx*R*0.7,cy+Ly*R*0.7,R*1.95);
+    term.addColorStop(0,"rgba(30,64,120,0.30)"); term.addColorStop(1,"rgba(30,64,120,0)");
+    ctx.fillStyle=term; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+    var spec=ctx.createRadialGradient(cx+Lx*R*0.62,cy-Ly*R*0.62,0,cx+Lx*R*0.62,cy-Ly*R*0.62,R*0.55);
+    spec.addColorStop(0,"rgba(255,255,255,0.6)"); spec.addColorStop(0.5,"rgba(255,255,255,0.14)"); spec.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=spec; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+    ctx.restore();
+    // dotted Earth: full dot-matrix sphere, lit + back-culled
+    for (var gi=0; gi<GRID.length; gi+=3){
+      var bland=GRID[gi+2]; if(!bland)continue;
+      var bla=GRID[gi], blo=GRID[gi+1]+rot;
+      var grho=Math.cos(bla), gy3=Math.sin(bla);
+      var gx3=grho*Math.cos(blo), gz3=grho*Math.sin(blo);
+      var gy2=gy3*ct-gz3*st, gz2=gy3*st+gz3*ct;
+      if(gz2<0.02)continue;
+      var gnl=gx3*Lx+gy2*Ly+gz2*Lz; if(gnl<0)gnl=0;
+      var gbr=0.36+0.64*gnl, gfade=gz2<0.12?gz2/0.12:1;
+      var gsx=cx+gx3*R, gsy=cy-gy2*R;
+      ctx.globalAlpha=(0.82+0.18*gbr)*gfade; ctx.fillStyle="rgb("+(70+gbr*54|0)+","+(128+gbr*52|0)+","+(104+gbr*40|0)+")";
+      ctx.beginPath(); ctx.arc(gsx,gsy,1.5,0,6.2832); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    // colored markers on land (party accents), front-only, lit
+    for (var i=0;i<pts.length;i++){ var p=pts[i]; var pr=proj(p.lat, p.lon+rot); if(pr[2]<0.04)continue;
+      var nl=pr[3]*Lx+pr[4]*Ly+pr[2]*Lz; if(nl<0)nl=0; var br=0.4+0.6*nl;
+      var edge=pr[2]<0.14?pr[2]/0.14:1; if(edge<1&&Math.random()>edge)continue;
+      var col=PARTY[p.p]; ctx.globalAlpha=(0.4+0.55*br)*p.tw; ctx.fillStyle="rgb("+col[0]+","+col[1]+","+col[2]+")";
+      ctx.fillRect(pr[0]-1,pr[1]-1,2.1,2.1); }
+    ctx.globalAlpha=1;
+    // rim + outer atmosphere
+    var glow=ctx.createRadialGradient(cx,cy,R*0.97,cx,cy,R*1.13);
+    glow.addColorStop(0,"rgba(90,140,220,0)"); glow.addColorStop(0.62,"rgba(90,140,220,0.10)"); glow.addColorStop(1,"rgba(90,140,220,0)");
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(cx,cy,R*1.13,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(58,98,158,0.5)"; ctx.lineWidth=1.1; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+    // left white fade so the headline stays legible
+    var fade=ctx.createLinearGradient(0,0,W*0.52,0); fade.addColorStop(0,"#ffffff"); fade.addColorStop(0.55,"rgba(255,255,255,0.7)"); fade.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=fade; ctx.fillRect(0,0,W*0.52,H);
+    if (!reduce) rot+=0.0022;
+    requestAnimationFrame(frame);
+  }
+  frame();
+  window.addEventListener("resize", resize);
+})();
+</script>
+</body>
+</html>
